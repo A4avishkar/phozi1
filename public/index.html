@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>OAuth2 Redirect</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (function() {
+      const params = new URLSearchParams(window.location.search);
+      const code = params.get('code');
+      const state = params.get('state');
+
+      function buildPhoziUri() {
+        const q = new URLSearchParams();
+        if (code) q.set('code', code);
+        if (state) q.set('state', state);
+        return 'phozi://oauth2redirect' + (q.toString() ? ('?' + q.toString()) : '');
+      }
+
+      function tryOpenApp() {
+        const target = buildPhoziUri();
+        // Use location.assign to avoid replacing history for easier back nav
+        window.location.assign(target);
+      }
+
+      document.addEventListener('DOMContentLoaded', function() {
+        const btn = document.getElementById('openBtn');
+        if (btn) btn.onclick = tryOpenApp;
+
+        // Auto attempt open shortly after page loads (helps most mobile browsers)
+        setTimeout(() => {
+          tryOpenApp();
+        }, 400);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;">
+    <h2>Redirecting to Phozi App</h2>
+    <p>If your app does not open automatically, tap the button below:</p>
+    <button id="openBtn" style="font-size:1.2em;padding:0.5em 1.5em;">Open Phozi App</button>
+  </div>
+</body>
+</html> 

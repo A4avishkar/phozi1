@@ -1,0 +1,128 @@
+import 'dart:io';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:path/path.dart' as p;
+
+void main() async {
+  // Initialize FFI for desktop
+  sqfliteFfiInit();
+  databaseFactory = databaseFactoryFfi;
+  
+  // Open the database
+  final dbPath = p.join(Directory.current.path, 'phozi_cloud_index.db');
+  print('Opening database: $dbPath');
+  
+  if (!await File(dbPath).exists()) {
+    print('ERROR: Database file not found!');
+    return;
+  }
+  
+  final db = await openDatabase(dbPath, readOnly: true);
+  
+  print('\n=== DATABASE STATISTICS ===');
+  
+  // Total device files
+  final totalDevice = await db.rawQuery('''
+    SELECT COUNT(*) as count 
+    FROM account_data_mapping 
+    WHERE account_id = 'device' AND provider = 'device'
+  ''');
+  print('Total device files: ${totalDevice.first['count']}');
+  
+  // Files with MD5
+  final withMd5 = await db.rawQuery('''
+    SELECT COUNT(*) as count 
+    FROM account_data_mapping 
+    WHERE account_id = 'device' AND provider = 'device' 
+    AND md5_checksum IS NOT NULL AND md5_checksum != ''
+  ''');
+  print('Device files with MD5: ${withMd5.first['count']}');
+  
+  // Files with SHA-256
+  final withSha = await db.rawQuery('''
+    SELECT COUNT(*) as count 
+    FROM account_data_mapping 
+    WHERE account_id = 'device' AND provider = 'device' 
+    AND file_fingerprint IS NOT NULL AND file_fingerprint != ''
+  ''');
+  print('Device files with SHA-256: ${withSha.first['count']}');
+  
+  print('\n=== POTENTIAL DUPLICATES (by MD5) ===');
+  
+  // Find duplicate MD5 checksums
+  final md5Duplicates = await db.rawQuery('''
+    SELECT 
+      md5_checksum,
+      COUNT(*) as count,
+      GROUP_CONCAT(path_relative, ' | ') as paths
+    FROM account_data_mapping
+    WHERE account_id = 'device' AND provider = 'device'
+    AND md5_checksum IS NOT NULL AND md5_checksum != ''
+    GROUP BY md5_checksum
+    HAVING count > 1
+    ORDER BY count DESC
+    LIMIT 10
+  ''');
+  
+  if (md5Duplicates.isEmpty) {
+    print('No MD5 duplicates found');
+  } else {
+    for (final dup in md5Duplicates) {
+      print('\nMD5: ${dup['md5_checksum']}');
+      print('  Count: ${dup['count']}');
+      print('  Paths: ${dup['paths']}');
+    }
+  }
+  
+  print('\n=== POTENTIAL DUPLICATES (by SHA-256) ===');
+  
+  // Find duplicate SHA-256 fingerprints
+  final shaDuplicates = await db.rawQuery('''
+    SELECT 
+      file_fingerprint,
+      COUNT(*) as count,
+      GROUP_CONCAT(path_relative, ' | ') as paths
+    FROM account_data_mapping
+    WHERE account_id = 'device' AND provider = 'device'
+    AND file_fingerprint IS NOT NULL AND file_fingerprint != ''
+    GROUP BY file_fingerprint
+    HAVING count > 1
+    ORDER BY count DESC
+    LIMIT 10
+  ''');
+  
+  if (shaDuplicates.isEmpty) {
+    print('No SHA-256 duplicates found');
+  } else {
+    for (final dup in shaDuplicates) {
+      print('\nSHA-256: ${dup['file_fingerprint']}');
+      print('  Count: ${dup['count']}');
+      print('  Paths: ${dup['paths']}');
+    }
+  }
+  
+  print('\n=== SAMPLE DEVICE FILES ===');
+  
+  // Show first 5 device files
+  final sampleFiles = await db.rawQuery('''
+    SELECT 
+      path_relative,
+      size_bytes,
+      md5_checksum,
+      file_fingerprint,
+      media_type
+    FROM account_data_mapping
+    WHERE account_id = 'device' AND provider = 'device'
+    LIMIT 5
+  ''');
+  
+  for (final file in sampleFiles) {
+    print('\nFile: ${file['path_relative']}');
+    print('  Size: ${file['size_bytes']} bytes');
+    print('  Type: ${file['media_type']}');
+    print('  MD5: ${file['md5_checksum']}');
+    print('  SHA-256: ${(file['file_fingerprint'] as String).substring(0, 16)}...');
+  }
+  
+  await db.close();
+  print('\n=== DONE ===');
+}
