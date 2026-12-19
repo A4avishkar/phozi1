@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>MyCloudList · Your Google Drive workspace</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script type="module" src="/app.mjs"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="brand"
+        ><svg width="44" height="40" viewBox="0 0 48 40">
+          <path
+            fill="white"
+            d="M12 36a11 11 0 0 1-1-22 14 14 0 0 1 27 3 10 10 0 0 1-1 19Z"
+          />
+          <path
+            stroke="#3978db"
+            fill="none"
+            stroke-width="3"
+            stroke-linecap="round"
+            d="M17 20h12m-12 6h8"
+          /></svg
+        >MyCloudList</a
+      >
+      <nav>
+        <button id="privacy">Privacy</button
+        ><button id="connect">Connect Google Drive</button>
+      </nav>
+    </header>
+    <main>
+      <section id="welcome">
+        <div class="intro">
+          <span class="tag">☀ &nbsp; GOOGLE DRIVE WORKSPACE</span>
+          <h1>All your Drives.<br />One clear view.</h1>
+          <p>
+            Find files across Google accounts, see what's taking up space and
+            encrypt private uploads before they leave your device.
+          </p>
+          <div class="row">
+            <button class="primary" id="login">
+              <svg width="20" height="20" viewBox="0 0 24 24">
+                <path
+                  fill="#4285f4"
+                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.1 5.1 0 0 1-2.2 3.34v2.77h3.56c2.08-1.92 3.28-4.74 3.28-8.12Z"
+                />
+                <path
+                  fill="#34a853"
+                  d="M12 23c2.97 0 5.46-.98 7.28-2.63l-3.56-2.77c-.98.66-2.23 1.04-3.72 1.04-2.86 0-5.29-1.93-6.16-4.53H2.17v2.84A11 11 0 0 0 12 23Z"
+                />
+                <path
+                  fill="#fbbc05"
+                  d="M5.84 14.11a6.6 6.6 0 0 1 0-4.22V7.05H2.17a11 11 0 0 0 0 9.9Z"
+                />
+                <path
+                  fill="#ea4335"
+                  d="M12 5.36c1.62 0 3.06.56 4.2 1.64l3.15-3.15A10.55 10.55 0 0 0 12 1a11 11 0 0 0-9.83 6.05l3.67 2.84C6.71 7.29 9.14 5.36 12 5.36Z"
+                /></svg
+              >Continue with Google</button
+            ><button id="local">Open local vault ↗</button>
+          </div>
+        </div>
+        <article class="panel" id="preview">
+          <div class="between">
+            <strong>Storage overview</strong><small>Preview</small>
+          </div>
+          <div class="gauge">
+            <div><b>28.4 GB</b><br />of 45 GB used</div>
+          </div>
+          <div id="samples"></div>
+          <button id="explore">Explore demo &nbsp; →</button>
+        </article>
+      </section>
+      <section id="workspace" class="panel" hidden>
+        <div class="between">
+          <h2 id="title">My files</h2>
+          <button id="leave">Close workspace</button>
+        </div>
+        <div id="accounts" class="row"></div>
+        <div class="between" id="stats">
+          <div>
+            <b id="total"></b
+            ><progress id="usage" aria-label="Storage used"></progress>
+          </div>
+          <button id="reload">Refresh</button>
+        </div>
+        <div class="row controls">
+          <input
+            id="search"
+            type="search"
+            placeholder="Search files across accounts"
+          /><select id="view" aria-label="File type">
+            <option>All files</option>
+            <option>Vault</option>
+            <option>Photos</option>
+            <option>Videos</option>
+            <option>Duplicates</option>
+            <option>Trash</option></select
+          ><button id="folder">New folder</button
+          ><button class="blue" id="upload">＋ Upload</button>
+        </div>
+        <div class="row">
+          <button id="back" hidden>← Back</button><span id="location"></span>
+        </div>
+        <div id="files"></div>
+        <button id="more" hidden>Load more</button>
+      </section>
+    </main>
+    <footer>
+      MyCloudList &nbsp; · &nbsp; Independent Google Drive companion
+      <button id="help">Help &amp; account removal</button>
+    </footer>
+    <dialog id="modal">
+      <form id="form">
+        <div class="between">
+          <h2 id="heading"></h2>
+          <button type="button" id="close" aria-label="Close">✕</button>
+        </div>
+        <p id="details"></p>
+        <input id="picker" type="file" multiple /><label id="toggle"
+          ><input type="checkbox" role="switch" id="encrypt" /> Encrypt before
+          upload</label
+        ><input
+          type="password"
+          id="password"
+          placeholder="Vault password"
+          autocomplete="off"
+        /><input
+          type="password"
+          id="repeat"
+          placeholder="Confirm password"
+          autocomplete="off"
+        /><small id="warning"
+          >Use 12+ characters. Keep your password safe. Lost passwords cannot be
+          recovered. Maximum 32 MiB per encrypted file.</small
+        ><button id="submit" class="blue">Save</button>
+      </form>
+    </dialog>
+    <output hidden id="toast"></output>
+  </body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "mycloudlist",
+  "private": true,
+  "scripts": {
+    "test": "node check.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1",
+    "prettier": "3.10.3",
+    "wrangler": "4.176.0"
+  }
+}
