@@ -2,8 +2,9 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 // You will need to implement or import DriveFile and DriveManager as per your provided logic
-// import 'services/drive_manager.dart';
-// import 'models/drive_file.dart';
+import 'models/drive_file.dart';
+import 'services/drive_upload_service.dart';
+import 'controllers/drive_screen_controller.dart';
 
 // --- DriveFile model (inline, from user) ---
 import 'package:crypto/crypto.dart';
@@ -27,194 +28,7 @@ import 'services/settings_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
-class DriveFile {
-  final String id;
-  final String name;
-  final String mimeType;
-  final String? iconLink;
-  final String? thumbnailLink;
-  final DateTime? createdTime;
-  final DateTime? modifiedTime;
-  final int size;
-  final String accountEmail;
-  final List<String>? parents;
-  final String? webContentLink;
-  final bool isShortcut;
-  final String? shortcutTargetId;
-  final String? shortcutTargetMimeType;
-  final bool shared;
-  final List<String>? sharedWithEmails; // Emails of people this file is shared with
-  final bool ownedByMe;
-  
-  DriveFile({
-    required this.id,
-    required this.name,
-    required this.mimeType,
-    this.iconLink,
-    this.thumbnailLink,
-    this.createdTime,
-    this.modifiedTime,
-    required this.size,
-    required this.accountEmail,
-    this.parents,
-    this.webContentLink,
-    this.isShortcut = false,
-    this.shortcutTargetId,
-    this.shortcutTargetMimeType,
-    this.shared = false,
-    this.sharedWithEmails,
-    this.ownedByMe = false,
-  });
-  
-  factory DriveFile.fromJson(Map<String, dynamic> json, String accountEmail) {
-    final rawSize = json['size'];
-    final parsedSize = rawSize != null ? (rawSize is int ? rawSize : int.tryParse(rawSize.toString()) ?? 0) : 0;
-    
-    // Removing verbose debugPrint for every file to prevent terminal flooding
 
-    // Extract owners' emails if provided
-    List<String>? ownerEmails;
-    try {
-      if (json['owners'] is List) {
-        ownerEmails = (json['owners'] as List)
-            .map<String?>((o) => (o is Map && o['emailAddress'] is String) ? o['emailAddress'] as String : null)
-            .whereType<String>()
-            .toList();
-      }
-    } catch (_) {
-      ownerEmails = null;
-    }
-
-    // Extract sharedWithEmails from permissions - improved parsing
-    List<String>? sharedWith;
-    try {
-      if (json['permissions'] is List) {
-        final permissions = json['permissions'] as List;
-        sharedWith = permissions
-            .where((p) => p is Map && p['emailAddress'] is String && p['emailAddress'] != accountEmail)
-            .map<String>((p) => p['emailAddress'] as String)
-            .toList();
-        
-        // Also check for any permission that's not the owner
-        if (ownerEmails != null) {
-          final nonOwnerPermissions = permissions
-              .where((p) => p is Map && p['emailAddress'] is String && !ownerEmails!.contains(p['emailAddress']))
-              .map<String>((p) => p['emailAddress'] as String)
-              .toList();
-          sharedWith = <String>{...sharedWith, ...nonOwnerPermissions}.toList();
-        }
-      } else if (json['sharedWithEmails'] != null) {
-        sharedWith = List<String>.from(json['sharedWithEmails']);
-      }
-    } catch (_) {
-      sharedWith = null;
-    }
-
-    // Determine ownership more robustly
-    bool ownedByMe = false;
-    
-    // Primary check: Google Drive's ownedByMe flag
-    if (json['ownedByMe'] == true) {
-      ownedByMe = true;
-    } else if (ownerEmails != null && ownerEmails.contains(accountEmail)) {
-      // Secondary check: if current account is in owners list
-      ownedByMe = true;
-    } else if (json['ownedByMe'] == false) {
-      // Explicitly not owned by me
-      ownedByMe = false;
-    } else if (json['ownedByMe'] == null && ownerEmails != null && ownerEmails.isNotEmpty) {
-      // If ownedByMe is null but we have owner emails, check if current account is owner
-      ownedByMe = ownerEmails.contains(accountEmail);
-    } else {
-      // Default to false for shared files when ownership is unclear
-      ownedByMe = false;
-    }
-    
-    // Shared flag from API (fast path); fallback to whether any non-owner permission exists
-    final bool sharedFlag = (json['shared'] == true) || ((sharedWith?.isNotEmpty) == true);
-
-    // Removing verbose ownership log
-    
-    return DriveFile(
-      id: json['id'] ?? '',
-      name: json['name'] ?? '',
-      mimeType: json['mimeType'] ?? 'application/octet-stream',
-      iconLink: json['iconLink'],
-      thumbnailLink: json['thumbnailLink'],
-      createdTime: json['createdTime'] != null ? DateTime.parse(json['createdTime']) : null,
-      modifiedTime: json['modifiedTime'] != null ? DateTime.parse(json['modifiedTime']) : null,
-      size: parsedSize,
-      accountEmail: accountEmail,
-      parents: json['parents'] != null ? List<String>.from(json['parents']) : null,
-      webContentLink: json['webContentLink'],
-      isShortcut: json['mimeType'] == 'application/vnd.google-apps.shortcut',
-      shortcutTargetId: (json['shortcutDetails'] != null) ? json['shortcutDetails']['targetId'] as String? : null,
-      shortcutTargetMimeType: (json['shortcutDetails'] != null) ? json['shortcutDetails']['targetMimeType'] as String? : null,
-      shared: sharedFlag,
-      sharedWithEmails: sharedWith,
-      ownedByMe: ownedByMe,
-    );
-  }
-  
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'name': name,
-      'mimeType': mimeType,
-      'iconLink': iconLink,
-      'thumbnailLink': thumbnailLink,
-      'createdTime': createdTime?.toIso8601String(),
-      'modifiedTime': modifiedTime?.toIso8601String(),
-      'size': size,
-      'accountEmail': accountEmail,
-      'parents': parents,
-      'webContentLink': webContentLink,
-      'isShortcut': isShortcut,
-      'shortcutTargetId': shortcutTargetId,
-      'shortcutTargetMimeType': shortcutTargetMimeType,
-      'shared': shared,
-      'sharedWithEmails': sharedWithEmails,
-    };
-  }
-  
-  // Generate hash for duplicate detection (by name and size)
-  String get hash {
-    // Use name and size for duplicate detection
-    // Also include mimeType to avoid false positives
-    final data = '${name.toLowerCase()}_${size}_$mimeType';
-    return sha256.convert(utf8.encode(data)).toString();
-  }
-
-  bool get isFolderLike {
-    if (mimeType.contains('folder')) return true;
-    if (isShortcut && (shortcutTargetMimeType?.contains('folder') ?? false)) return true;
-    return false;
-  }
-
-  String get effectiveFolderId {
-    if (isShortcut && (shortcutTargetMimeType?.contains('folder') ?? false)) {
-      return shortcutTargetId ?? id;
-    }
-    return id;
-  }
-
-  // Check if this file is shared with others by the current user
-  bool get isSharedByMe {
-    // Only files owned by the current user can be shared by them
-    if (!ownedByMe) return false;
-    // Trust API shared flag primarily
-    if (shared) return true;
-    // Fallback: Check if there are any shared emails (excluding the owner)
-    return (sharedWithEmails != null && sharedWithEmails!.isNotEmpty);
-  }
-
-  // Check if this file is shared TO the current user (not owned by them)
-  bool get isSharedToMe {
-    // Files not owned by the current user but accessible to them
-    // If the file appears in your drive but you don't own it, it's shared to you
-    return !ownedByMe;
-  }
-}
 
 class DriveScreen extends StatefulWidget {
   const DriveScreen({super.key});
@@ -224,13 +38,18 @@ class DriveScreen extends StatefulWidget {
 }
 
 class _DriveScreenState extends State<DriveScreen> {
+  final DriveScreenController _controller = DriveScreenController();
+
   List<DriveFile> _files = [];
   List<DriveFile> _filteredFiles = [];
   String _searchQuery = '';
-  bool _loading = true;
+  
+  String _sortBy = 'date'; // 'name', 'date', 'size'
+  String _sortOrder = 'desc'; // 'asc', 'desc'
+
+  final DriveUploadService _uploadService = DriveUploadService();
+
   bool _showDuplicates = false;
-  String _sortBy = 'date';
-  String _sortOrder = 'desc';
   String? _currentFolderId;
   String? _currentFolderName;
   bool _selectionMode = false;
@@ -238,7 +57,7 @@ class _DriveScreenState extends State<DriveScreen> {
   bool _actionInProgress = false;
   String? _actionMessage;
   List<GoogleAccount> _accounts = [];
-  bool _showSearchBar = false;
+  
   final TextEditingController _searchController = TextEditingController();
   String? _activeTypeFilter; // Single filter selection
   String? _selectedAccountEmail; // Add selected account state
@@ -246,7 +65,6 @@ class _DriveScreenState extends State<DriveScreen> {
   final ScrollController _scrollController = ScrollController();
   bool _showAccountSection = true;
   final bool _showSharedByMe = false; // Filter to show files shared by current user
-  bool _isGridView = true; // View mode toggle
   
   // Pagination
   int _currentPage = 0;
@@ -270,6 +88,9 @@ class _DriveScreenState extends State<DriveScreen> {
   @override
   void initState() {
     super.initState();
+    _controller.addListener(() {
+      if (mounted) setState(() {});
+    });
     _scrollController.addListener(_onScroll);
     // Initialize session filter: default to 'files' on fresh app launch
     if (!_sessionFiltersInitialized) {
@@ -415,13 +236,16 @@ class _DriveScreenState extends State<DriveScreen> {
       final created = await GoogleDriveService().createDriveFolder(account, folderName, parentId: parentId);
       setState(() { _actionInProgress = false; _actionMessage = null; });
       if (created) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Folder "$folderName" created.')));
         await _fetchFiles();
       } else {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to create folder')));
       }
     } catch (_) {
       setState(() { _actionInProgress = false; _actionMessage = null; });
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to create folder')));
     }
   }
@@ -460,6 +284,7 @@ class _DriveScreenState extends State<DriveScreen> {
       }
     } catch (_) {
       setState(() { _actionInProgress = false; _actionMessage = null; });
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Failed to upload file')));
     }
   }
@@ -485,6 +310,7 @@ class _DriveScreenState extends State<DriveScreen> {
       
     } catch (e) {
       debugPrint('[DRIVE_FOLDER_UPLOAD] Error selecting folder: $e');
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to select folder: $e'),
@@ -517,6 +343,7 @@ class _DriveScreenState extends State<DriveScreen> {
       final folderName = path.basename(folderPath);
       final formattedSize = _formatBytes(totalSize);
 
+      if (!mounted) return false;
       return await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -624,194 +451,62 @@ class _DriveScreenState extends State<DriveScreen> {
   Future<void> _uploadFolderToDrive(String folderPath, GoogleAccount account) async {
     GlobalKey<FolderUploadProgressDialogState> progressKey = GlobalKey();
     
-    try {
-      // Scan folder for ALL files (not just media)
-      debugPrint('[DRIVE_FOLDER_UPLOAD] Scanning folder...');
-      final directory = Directory(folderPath);
-      final List<FileSystemEntity> allEntities = [];
-      
-      await for (final entity in directory.list(recursive: true)) {
-        if (entity is File) {
-          allEntities.add(entity);
+    await _uploadService.uploadFolder(
+      folderPath: folderPath,
+      account: account,
+      currentFolderId: _currentFolderId,
+      onScanComplete: (totalFiles) {
+        if (!mounted) return;
+        if (totalFiles == 0) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('No files found in folder'),
+              backgroundColor: Colors.orange,
+            ),
+          );
+          return;
         }
-      }
-      
-      if (allEntities.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('No files found in folder'),
-            backgroundColor: Colors.orange,
+        
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => FolderUploadProgressDialog(
+            key: progressKey,
+            totalFiles: totalFiles,
+            onCancel: () {
+              _uploadService.cancelUpload();
+            },
           ),
         );
-        return;
-      }
-
-      debugPrint('[DRIVE_FOLDER_UPLOAD] Found ${allEntities.length} files');
-
-      // Show upload progress dialog
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) => FolderUploadProgressDialog(
-          key: progressKey,
-          totalFiles: allEntities.length,
-          onCancel: () {
-            _cancelFolderUpload = true;
-          },
-        ),
-      );
-
-      // Upload files with progress tracking
-      int uploadedCount = 0;
-      int failedCount = 0;
-      _cancelFolderUpload = false;
-
-      // Create folder structure map (relative path -> Drive folder ID)
-      Map<String, String> folderIdMap = {};
-      folderIdMap[''] = _currentFolderId ?? 'root'; // Root folder
-
-      for (int i = 0; i < allEntities.length; i++) {
-        if (_cancelFolderUpload) {
-          debugPrint('[DRIVE_FOLDER_UPLOAD] Upload canceled by user');
-          break;
-        }
-
-        final file = allEntities[i] as File;
-        final relativePath = path.relative(file.path, from: folderPath);
-        final fileName = path.basename(file.path);
-        final folderRelativePath = path.dirname(relativePath);
-        
-        try {
-          // Update progress
-          progressKey.currentState?.updateProgress(
-            i + 1,
-            fileName,
-          );
-
-          debugPrint('[DRIVE_FOLDER_UPLOAD] Uploading file ${i + 1}/${allEntities.length}: $fileName');
-
-          // Ensure parent folders exist
-          String parentFolderId = await _ensureFolderPath(
-            folderRelativePath,
-            folderIdMap,
-            account,
-          );
-
-          // Upload file to Google Drive
-          final cloudId = await GoogleDriveService().uploadDriveFile(
-            account,
-            file,
-            parentId: parentFolderId,
-            mimeType: null,
-          );
-          
-          if (cloudId != null) {
-            uploadedCount++;
-            progressKey.currentState?.incrementUploaded();
-          } else {
-            failedCount++;
-            progressKey.currentState?.incrementFailed();
-          }
-          
-        } catch (e) {
-          debugPrint('[DRIVE_FOLDER_UPLOAD] Failed to upload $relativePath: $e');
-          failedCount++;
+      },
+      onProgress: (current, total, fileName, success) {
+        if (!mounted) return;
+        progressKey.currentState?.updateProgress(current, fileName);
+        if (success) {
+          progressKey.currentState?.incrementUploaded();
+        } else {
           progressKey.currentState?.incrementFailed();
         }
-      }
-
-      // Close progress dialog
-      if (mounted) {
-        Navigator.of(context).pop();
-      }
-
-      // Show completion message
-      _showUploadCompletionDialog(uploadedCount, failedCount, allEntities.length);
-
-      // Refresh files
-      await _fetchFiles();
-
-    } catch (e) {
-      debugPrint('[DRIVE_FOLDER_UPLOAD] Error during folder upload: $e');
-      if (mounted) {
+      },
+      onComplete: (uploaded, failed, total, wasCanceled) async {
+        if (!mounted) return;
+        if (total > 0) {
+          Navigator.of(context).pop(); // Close progress dialog
+          _showUploadCompletionDialog(uploaded, failed, total);
+        }
+        await _fetchFiles();
+      },
+      onError: (error) {
+        if (!mounted) return;
         Navigator.of(context).pop(); // Close progress dialog
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Folder upload failed: $e'),
+            content: Text('Folder upload failed: $error'),
             backgroundColor: Colors.red,
           ),
         );
-      }
-    }
-  }
-
-  Future<String> _ensureFolderPath(
-    String relativePath,
-    Map<String, String> folderIdMap,
-    GoogleAccount account,
-  ) async {
-    if (relativePath == '.' || relativePath.isEmpty) {
-      return folderIdMap['']!;
-    }
-
-    // Check if we already created this folder
-    if (folderIdMap.containsKey(relativePath)) {
-      return folderIdMap[relativePath]!;
-    }
-
-    // Split path into parts
-    final parts = path.split(relativePath);
-    String currentPath = '';
-    String parentId = folderIdMap['']!;
-
-    for (final part in parts) {
-      currentPath = currentPath.isEmpty ? part : path.join(currentPath, part);
-      
-      if (!folderIdMap.containsKey(currentPath)) {
-        // Create this folder
-        debugPrint('[DRIVE_FOLDER_UPLOAD] Creating folder: $currentPath');
-        final created = await GoogleDriveService().createDriveFolder(
-          account,
-          part,
-          parentId: parentId,
-        );
-        
-        if (created) {
-          // Get the folder ID (we need to fetch it)
-          // For now, we'll use a placeholder - in production, createDriveFolder should return the ID
-          final folderId = await _getFolderIdByName(account, part, parentId);
-          if (folderId != null) {
-            folderIdMap[currentPath] = folderId;
-            parentId = folderId;
-          } else {
-            // Fallback to parent if we can't get the ID
-            folderIdMap[currentPath] = parentId;
-          }
-        }
-      } else {
-        parentId = folderIdMap[currentPath]!;
-      }
-    }
-
-    return parentId;
-  }
-
-  Future<String?> _getFolderIdByName(GoogleAccount account, String folderName, String parentId) async {
-    try {
-      // Fetch files in parent folder and find the one with matching name
-      final files = await GoogleDriveService().getDriveFiles(account, maxPages: 1, pageSize: 100);
-      for (final fileJson in files) {
-        final file = DriveFile.fromJson(fileJson, account.email);
-        if (file.name == folderName && 
-            file.isFolderLike && 
-            (file.parents?.contains(parentId) ?? false)) {
-          return file.id;
-        }
-      }
-    } catch (e) {
-      debugPrint('[DRIVE_FOLDER_UPLOAD] Error getting folder ID: $e');
-    }
-    return null;
+      },
+    );
   }
 
   void _showUploadCompletionDialog(int uploaded, int failed, int total) {
@@ -914,7 +609,7 @@ class _DriveScreenState extends State<DriveScreen> {
   }
 
   Future<void> _fetchFiles() async {
-    setState(() { _loading = true; });
+    setState(() { _controller.setLoading(true); });
 
     // Fast-first-load: fetch first pages quickly, render, then fetch remaining in background
     final fastFutures = _accounts.map((acct) async {
@@ -938,7 +633,7 @@ class _DriveScreenState extends State<DriveScreen> {
     setState(() {
       _files = firstBatch;
       _applyFilters();
-      _loading = false;
+      _controller.setLoading(false);
     });
 
     // Background full sync: complete rest of pages per account
@@ -1208,11 +903,11 @@ class _DriveScreenState extends State<DriveScreen> {
   }
 
   void _toggleDuplicates() async {
-    setState(() => _loading = true);
+    _controller.setLoading(true);
     // TODO: Use DriveManager.detectDuplicates() if available
     setState(() {
       _showDuplicates = !_showDuplicates;
-      _loading = false;
+      _controller.setLoading(false);
     });
   }
 
@@ -1317,7 +1012,7 @@ class _DriveScreenState extends State<DriveScreen> {
       await prefs.setString('drive_sort_by', _sortBy);
       await prefs.setString('drive_sort_order', _sortOrder);
       // View mode
-      await prefs.setBool('drive_is_grid_view', _isGridView);
+      await prefs.setBool('drive_is_grid_view', _controller.isGridView);
     } catch (_) {}
   }
 
@@ -1332,7 +1027,7 @@ class _DriveScreenState extends State<DriveScreen> {
       }
       _sortBy = prefs.getString('drive_sort_by') ?? _sortBy;
       _sortOrder = prefs.getString('drive_sort_order') ?? _sortOrder;
-      _isGridView = prefs.getBool('drive_is_grid_view') ?? _isGridView;
+      _controller.setGridView(prefs.getBool('drive_is_grid_view') ?? _controller.isGridView);
     } catch (_) {}
   }
 
@@ -1559,6 +1254,7 @@ class _DriveScreenState extends State<DriveScreen> {
     await Future.delayed(const Duration(seconds: 1)); // Placeholder for real logic
     setState(() { _actionInProgress = false; _actionMessage = null; });
     _clearSelection();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Deleted ${_selectedIds.length} items (placeholder).')),
     );
@@ -1569,6 +1265,7 @@ class _DriveScreenState extends State<DriveScreen> {
     await Future.delayed(const Duration(seconds: 1)); // Placeholder
     setState(() { _actionInProgress = false; _actionMessage = null; });
     _clearSelection();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Downloaded ${_selectedIds.length} items (placeholder).')),
     );
@@ -1579,6 +1276,7 @@ class _DriveScreenState extends State<DriveScreen> {
     await Future.delayed(const Duration(seconds: 1)); // Placeholder
     setState(() { _actionInProgress = false; _actionMessage = null; });
     _clearSelection();
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Shared ${_selectedIds.length} items (placeholder).')),
     );
@@ -1638,9 +1336,11 @@ class _DriveScreenState extends State<DriveScreen> {
     setState(() { _actionInProgress = false; _actionMessage = null; });
     _clearSelection();
       await _fetchFiles();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Move completed.')));
     } catch (_) {
       setState(() { _actionInProgress = false; _actionMessage = null; });
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Move failed. Some items may remain in original location.')));
     }
   }
@@ -1675,9 +1375,11 @@ class _DriveScreenState extends State<DriveScreen> {
     setState(() { _actionInProgress = false; _actionMessage = null; });
     _clearSelection();
       await _fetchFiles();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copy completed.')));
     } catch (_) {
       setState(() { _actionInProgress = false; _actionMessage = null; });
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Copy failed.')));
     }
   }
@@ -1719,6 +1421,7 @@ class _DriveScreenState extends State<DriveScreen> {
       } else {
         content = 'No content link.';
       }
+        if (!mounted) return;
       showDialog(
         context: context,
         builder: (context) => AlertDialog(
@@ -1739,12 +1442,12 @@ class _DriveScreenState extends State<DriveScreen> {
     final bool isDark = Theme.of(context).brightness == Brightness.dark;
     
     return PopScope(
-      canPop: _currentFolderId == null && !_selectionMode && !_showSearchBar,
+      canPop: _currentFolderId == null && !_selectionMode && !_controller.showSearchBar,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
-        if (_showSearchBar) {
+        if (_controller.showSearchBar) {
           setState(() {
-            _showSearchBar = false;
+            _controller.setShowSearchBar(false);
             _searchQuery = '';
             _searchController.clear();
             _applyFilters();
@@ -1773,7 +1476,7 @@ class _DriveScreenState extends State<DriveScreen> {
                     )
                   : null,
         titleSpacing: 0,
-        title: _showSearchBar
+        title: _controller.showSearchBar
             ? TextField(
                 controller: _searchController,
                 autofocus: true,
@@ -1798,7 +1501,7 @@ class _DriveScreenState extends State<DriveScreen> {
                 ),
               ),
         actions: [
-          if (!_showSearchBar && !_selectionMode) ...[
+          if (!_controller.showSearchBar && !_selectionMode) ...[
             Tooltip(
               message: 'Shared by Me',
               child: IconButton(
@@ -1851,11 +1554,11 @@ class _DriveScreenState extends State<DriveScreen> {
               icon: const Icon(Icons.sort, size: 20, color: Colors.white),
             ),
             Tooltip(
-              message: _isGridView ? 'List view' : 'Grid view',
+              message: _controller.isGridView ? 'List view' : 'Grid view',
               child: IconButton(
-                icon: Icon(_isGridView ? Icons.view_list : Icons.grid_view, size: 20, color: Colors.white),
+                icon: Icon(_controller.isGridView ? Icons.view_list : Icons.grid_view, size: 20, color: Colors.white),
                 onPressed: () async {
-                  setState(() => _isGridView = !_isGridView);
+                  setState(() => _controller.setGridView(!_controller.isGridView));
                   await _persistPreferences();
                 },
               ),
@@ -1864,18 +1567,18 @@ class _DriveScreenState extends State<DriveScreen> {
               message: 'Search',
               child: IconButton(
                 icon: const Icon(Icons.search, size: 20, color: Colors.white),
-                onPressed: () => setState(() => _showSearchBar = true),
+                onPressed: () => setState(() => _controller.setShowSearchBar(true)),
               ),
             ),
           ],
-          if (_showSearchBar)
+          if (_controller.showSearchBar)
             Tooltip(
               message: 'Clear search',
               child: IconButton(
                 icon: const Icon(Icons.close, size: 20, color: Colors.white),
                 onPressed: () {
                   setState(() {
-                    _showSearchBar = false;
+                    _controller.setShowSearchBar(false);
                     _searchQuery = '';
                     _searchController.clear();
                     _applyFilters();
@@ -1910,11 +1613,11 @@ class _DriveScreenState extends State<DriveScreen> {
               if (_currentFolderId == null)
                 _buildFileTypeSummaryBar(),
               Expanded(
-                child: _loading
+                child: _controller.loading
                     ? const Center(child: CircularProgressIndicator())
                     : _filteredFiles.isEmpty
                         ? const Center(child: Text('No files found.', style: TextStyle(color: Colors.white)))
-                        : (_isGridView ? _buildGridView() : _buildListView()),
+                        : (_controller.isGridView ? _buildGridView() : _buildListView()),
           ),
         ],
       ),

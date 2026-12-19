@@ -1550,6 +1550,7 @@ class _DeviceVideoScreenState extends State<DeviceVideoScreen> {
     }
 
     GoogleAccount? chosen;
+      if (!mounted) return null;
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -1581,6 +1582,7 @@ class _DeviceVideoScreenState extends State<DeviceVideoScreen> {
 
     // Gather files from selected albums and upload sequentially
     final albumIds = _selectedAlbumIds.toList();
+    if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     int success = 0, fail = 0;
     final cloud = CloudBackupService();
@@ -1607,6 +1609,7 @@ class _DeviceVideoScreenState extends State<DeviceVideoScreen> {
     final name = await _pickDestinationFolderName();
     if (name == null || name.isEmpty) return;
 
+    if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     int ok = 0, fail = 0;
     for (final albumId in _selectedAlbumIds) {
@@ -1623,6 +1626,7 @@ class _DeviceVideoScreenState extends State<DeviceVideoScreen> {
     final name = await _pickDestinationFolderName();
     if (name == null || name.isEmpty) return;
 
+    if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     int ok = 0, fail = 0;
     for (final albumId in _selectedAlbumIds) {
@@ -1643,6 +1647,7 @@ class _DeviceVideoScreenState extends State<DeviceVideoScreen> {
     names.removeWhere((e) => e.isEmpty);
     final options = names.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     String? chosen;
+      if (!mounted) return null;
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(

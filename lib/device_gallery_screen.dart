@@ -316,11 +316,13 @@ class _DeviceGalleryScreenState extends State<DeviceGalleryScreen> {
       final XFile? image = await _picker.pickImage(source: source);
       if (image != null) {
         // TODO: Implement upload to cloud storage
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Image selected: ${image.name}')),
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error picking image: $e')),
       );
@@ -332,11 +334,13 @@ class _DeviceGalleryScreenState extends State<DeviceGalleryScreen> {
       final XFile? video = await _picker.pickVideo(source: source);
       if (video != null) {
         // TODO: Implement upload to cloud storage
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Video selected: ${video.name}')),
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error picking video: $e')),
       );
@@ -1138,11 +1142,13 @@ class _DeviceGalleryScreenState extends State<DeviceGalleryScreen> {
       final List<XFile> images = await _picker.pickMultiImage();
       if (images.isNotEmpty) {
         // TODO: Implement multiple image upload
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('Selected ${images.length} images for upload')),
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error picking multiple images: $e')),
       );

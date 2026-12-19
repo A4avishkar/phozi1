@@ -104,6 +104,7 @@ class _UploadedPhotosScreenState extends State<UploadedPhotosScreen> {
         _isLoading = false;
       });
       
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to load uploaded photos: ${e.toString()}'),
@@ -1155,6 +1156,7 @@ class _UploadedPhotosScreenState extends State<UploadedPhotosScreen> {
         // Refresh the photos list from API to ensure consistency
         await _loadUploadedPhotos();
         
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Moved ${photoIds.length} item(s) to Phozi Trash'),
@@ -1269,6 +1271,7 @@ class _UploadedPhotosScreenState extends State<UploadedPhotosScreen> {
           _isLoading = false;
         });
 
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('${images.length} photo(s) uploaded successfully!'),
@@ -1281,6 +1284,7 @@ class _UploadedPhotosScreenState extends State<UploadedPhotosScreen> {
       setState(() {
         _isLoading = false;
       });
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to upload from gallery: $e'),
@@ -1313,6 +1317,7 @@ class _UploadedPhotosScreenState extends State<UploadedPhotosScreen> {
           _isLoading = false;
         });
 
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Photo captured and uploaded successfully!'),
@@ -1325,6 +1330,7 @@ class _UploadedPhotosScreenState extends State<UploadedPhotosScreen> {
       setState(() {
         _isLoading = false;
       });
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to capture and upload photo: $e'),
@@ -1359,6 +1365,7 @@ class _UploadedPhotosScreenState extends State<UploadedPhotosScreen> {
           _isLoading = false;
         });
 
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('${result.files.length} file(s) uploaded successfully!'),
@@ -1371,6 +1378,7 @@ class _UploadedPhotosScreenState extends State<UploadedPhotosScreen> {
       setState(() {
         _isLoading = false;
       });
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to select and upload files: $e'),
@@ -1466,6 +1474,7 @@ class _UploadedPhotosScreenState extends State<UploadedPhotosScreen> {
         });
 
         // Show success message
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Successfully uploaded ${file.name}'),
@@ -1479,6 +1488,7 @@ class _UploadedPhotosScreenState extends State<UploadedPhotosScreen> {
       }
     } catch (e) {
       debugPrint('Error uploading ${file.name}: $e');
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to upload ${file.name}: ${e.toString()}'),
@@ -1984,6 +1994,7 @@ class _UploadedPhotosScreenState extends State<UploadedPhotosScreen> {
       
     } catch (e) {
       debugPrint('[FOLDER_UPLOAD] Error selecting folder: $e');
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to select folder: $e'),
@@ -1999,6 +2010,7 @@ class _UploadedPhotosScreenState extends State<UploadedPhotosScreen> {
       // Scan folder to get file count
       final stats = await FolderUploadService.getFolderStats(folderPath);
 
+      if (!mounted) return false;
       return await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
@@ -2109,6 +2121,7 @@ class _UploadedPhotosScreenState extends State<UploadedPhotosScreen> {
       final mediaFiles = await FolderUploadService.scanFolder(folderPath);
       
       if (mediaFiles.isEmpty) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('No media files found in folder'),
@@ -2121,6 +2134,7 @@ class _UploadedPhotosScreenState extends State<UploadedPhotosScreen> {
       debugPrint('[FOLDER_UPLOAD] Found ${mediaFiles.length} media files');
 
       // Show upload progress dialog
+        if (!mounted) return;
       showDialog(
         context: context,
         barrierDismissible: false,

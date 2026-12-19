@@ -81,6 +81,7 @@ class _PhoziAlbumsScreenState extends State<PhoziAlbumsScreen> {
         _isLoading = false;
       });
       
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to load albums: ${e.toString()}'),
@@ -381,6 +382,7 @@ class _AlbumPhotosScreenState extends State<AlbumPhotosScreen> {
         _isLoading = false;
       });
       
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to load album photos: ${e.toString()}'),
@@ -811,6 +813,7 @@ class _AlbumPhotosScreenState extends State<AlbumPhotosScreen> {
         // Refresh the photos list
         await _loadAlbumPhotos();
         
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('Moved ${selectedPhotoIds.length} photo(s) to Phozi Trash'),

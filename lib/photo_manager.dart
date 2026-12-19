@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'dart:io';
 import 'models/photo_item.dart';
+import 'models/duplicate_group.dart';
 import 'services/google_oauth2_account_manager.dart';
 import 'services/google_photos_service.dart';
 
@@ -128,10 +129,3 @@ class PhotoManager {
   static List<DuplicateGroup> get duplicateGroups => const <DuplicateGroup>[];
 }
 
-// Minimal duplicate group used by duplicates_screen
-class DuplicateGroup {
-  final String hash;
-  final List<PhotoItem> photos;
-  final List<String> accountEmails;
-  const DuplicateGroup({required this.hash, required this.photos, this.accountEmails = const []});
-}

@@ -754,7 +754,9 @@ class _SmartFileManagerScreenState extends State<SmartFileManagerScreen>
       final accountManager = GoogleOAuth2AccountManager();
       await accountManager.loadAccounts();
       if (accountManager.accounts.isEmpty) {
+        if (!mounted) return;
         Navigator.pop(context);
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Please connect a Google account first'),
@@ -794,6 +796,7 @@ class _SmartFileManagerScreenState extends State<SmartFileManagerScreen>
         }
       }
 
+      if (!mounted) return;
       Navigator.pop(context); // Close progress
 
       // Show results
@@ -829,7 +832,9 @@ class _SmartFileManagerScreenState extends State<SmartFileManagerScreen>
         }
       }
     } catch (e) {
+      if (!mounted) return;
       Navigator.pop(context);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Smart delete failed: $e'),
@@ -949,6 +954,7 @@ class _SmartFileManagerScreenState extends State<SmartFileManagerScreen>
       
       // Show backup results
       if (backupFailedCount > 0) {
+        if (!mounted) return;
         final result = await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
@@ -983,6 +989,7 @@ class _SmartFileManagerScreenState extends State<SmartFileManagerScreen>
         await _deleteFiles(files);
       }
       
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -993,7 +1000,9 @@ class _SmartFileManagerScreenState extends State<SmartFileManagerScreen>
       );
     } catch (e) {
       // Ensure any progress dialog is closed before showing the error.
+      if (!mounted) return;
       Navigator.pop(context, true);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Backup failed: $e'),

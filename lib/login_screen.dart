@@ -144,6 +144,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     final accountExists = existingAccounts.any((account) => account.email.toLowerCase() == email.toLowerCase());
     
     if (accountExists) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Account $email is already added'),

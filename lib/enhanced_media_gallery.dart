@@ -215,6 +215,7 @@ class _EnhancedMediaGalleryState extends State<EnhancedMediaGallery> {
         }
       }
       await _refreshAfterBulkAction();
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Deleted ${_selectedItems.length} items')),
       );
@@ -237,6 +238,7 @@ class _EnhancedMediaGalleryState extends State<EnhancedMediaGallery> {
         await Share.shareXFiles(files, text: 'Sharing ${files.length} media files');
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to share: $e')),
       );
@@ -678,6 +680,7 @@ class _EnhancedMediaViewerState extends State<_EnhancedMediaViewer> {
         await Share.shareXFiles([XFile(file.path)], text: 'Sharing: ${asset.title}');
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Failed to share: $e')),
       );

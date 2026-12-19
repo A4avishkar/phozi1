@@ -97,11 +97,13 @@ class _TrashManagementScreenState extends State<TrashManagementScreen> {
       
       if (trashAlbum != null) {
         await _loadData(); // Reload data to show new album
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Trash album created successfully!')),
         );
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error creating trash album: $e')),
       );

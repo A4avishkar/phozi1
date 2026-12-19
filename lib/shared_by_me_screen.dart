@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'models/drive_file.dart';
 import 'models/google_account.dart';
 import 'services/google_oauth2_account_manager.dart';
 import 'services/google_api_service.dart';
@@ -465,6 +466,7 @@ class _SharedByMeScreenState extends State<SharedByMeScreen> {
       }
       final bytes = await NetworkUtil.fetchUrlBytes(file.webContentLink!);
       if (bytes == null) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Failed to download file')),
         );
@@ -477,6 +479,7 @@ class _SharedByMeScreenState extends State<SharedByMeScreen> {
       await out.writeAsBytes(bytes);
       await OpenFilex.open(out.path);
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Open failed: $e')),
       );

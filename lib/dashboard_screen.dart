@@ -1230,6 +1230,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         // Trigger a rebuild to show updated account status
       });
       
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Successfully logged out from all accounts'),
@@ -1237,6 +1238,7 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Error logging out: $e'),

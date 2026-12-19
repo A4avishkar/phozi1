@@ -288,6 +288,7 @@ class _AddEditBackupConfigScreenState extends State<AddEditBackupConfigScreen> {
             accountEmails: _selectedAccountEmails,
           );
 
+    if (!mounted) return;
     Navigator.pop(context, {'config': config, 'backupNow': backupNow});
   }
 

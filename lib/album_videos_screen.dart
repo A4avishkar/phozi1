@@ -412,6 +412,7 @@ class _AlbumVideosScreenState extends State<AlbumVideosScreen> {
     final name = await _pickDestinationFolderName();
     if (name == null || name.isEmpty) return;
 
+    if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final res = await DeviceMediaService.moveAssetsToFolder(_selectedVideoIds.toList(), name);
     final ok = res.values.where((v) => v).length;
@@ -432,6 +433,7 @@ class _AlbumVideosScreenState extends State<AlbumVideosScreen> {
     final name = await _pickDestinationFolderName();
     if (name == null || name.isEmpty) return;
 
+    if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     final res = await DeviceMediaService.copyAssetsToFolder(_selectedVideoIds.toList(), name);
     final ok = res.values.where((v) => v).length;
@@ -448,6 +450,7 @@ class _AlbumVideosScreenState extends State<AlbumVideosScreen> {
     names.removeWhere((e) => e.isEmpty);
     final options = names.toList()..sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
     String? chosen;
+    if (!mounted) return null;
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -515,6 +518,7 @@ class _AlbumVideosScreenState extends State<AlbumVideosScreen> {
     }
 
     GoogleAccount? chosen;
+      if (!mounted) return;
     await showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -544,6 +548,7 @@ class _AlbumVideosScreenState extends State<AlbumVideosScreen> {
     );
     if (chosen == null) return;
 
+    if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     int success = 0, fail = 0;
     final cloud = CloudBackupService();
