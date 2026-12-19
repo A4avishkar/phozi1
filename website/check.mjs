@@ -1,39 +1,131 @@
 ﻿import { chromium } from "playwright-core";
 import { createServer } from "node:http";
 import fs from "node:fs";
+import path from "node:path";
 import assert from "node:assert/strict";
+
 fs.mkdirSync("build", { recursive: true });
+const publicDir = path.resolve("public");
+const mimeTypes = {
+  html: "text/html; charset=utf-8",
+  mjs: "text/javascript; charset=utf-8",
+  css: "text/css; charset=utf-8",
+  webp: "image/webp",
+  jpg: "image/jpeg",
+  png: "image/png",
+  svg: "image/svg+xml",
+  txt: "text/plain; charset=utf-8",
+  xml: "application/xml; charset=utf-8",
+  webmanifest: "application/manifest+json; charset=utf-8",
+};
+
 const server = createServer((req, res) => {
-  let path = req.url === "/" ? "index.html" : req.url.slice(1);
+  const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
+  const rel = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
+  const filePath = path.resolve(publicDir, rel);
   if (
-    !["index.html", "app.mjs", "vault.mjs", "style.css", "sky.png"].includes(
-      path,
-    )
+    !filePath.startsWith(publicDir + path.sep) ||
+    !fs.existsSync(filePath) ||
+    fs.statSync(filePath).isDirectory()
   ) {
-    res.writeHead(404);
-    res.end();
+    res.writeHead(404, { "content-type": "text/html; charset=utf-8" });
+    res.end(fs.readFileSync(path.join(publicDir, "404.html")));
     return;
   }
-  res.setHeader(
-    "content-type",
-    {
-      mjs: "text/javascript",
-      html: "text/html",
-      css: "text/css",
-      png: "image/png",
-    }[path.split(".").pop()] + "; charset=utf-8",
-  );
-  res.end(fs.readFileSync(new URL("public/" + path, import.meta.url)));
+  const ext = path.extname(filePath).slice(1).toLowerCase();
+  res.setHeader("content-type", mimeTypes[ext] || "application/octet-stream");
+  res.end(fs.readFileSync(filePath));
 }).listen(0, "127.0.0.1");
-const b = await chromium.launch({ channel: "msedge", headless: true });
+
+async function launchBrowser() {
+  const opts = { headless: true };
+  if (process.env.PW_CHANNEL) opts.channel = process.env.PW_CHANNEL;
+  try {
+    return await chromium.launch(opts);
+  } catch {
+    try {
+      return await chromium.launch({ ...opts, channel: "msedge" });
+    } catch {
+      const cacheDir = path.join(
+        process.env.HOME || "",
+        ".cache/ms-playwright",
+      );
+      if (fs.existsSync(cacheDir)) {
+        for (const entry of fs.readdirSync(cacheDir)) {
+          const bin = path.join(cacheDir, entry, "chrome-linux/chrome");
+          if (fs.existsSync(bin)) {
+            return await chromium.launch({ ...opts, executablePath: bin });
+          }
+        }
+      }
+      throw new Error(
+        "No Chromium or Edge browser binary found for Playwright.",
+      );
+    }
+  }
+}
+
+const b = await launchBrowser();
 try {
   const p = await b.newPage({ viewport: { width: 1300, height: 820 } });
-  p.on("pageerror", (e) => console.error(e));
-  await p.route("https://accounts.google.com/**", (r) => r.abort());
-  await p.goto(process.argv[2] || "http://127.0.0.1:" + server.address().port);
-  await p.screenshot({ path: "build/cloud.png" });
+  const errors = [];
+  p.on("pageerror", (e) => errors.push("pageerror: " + e.message));
+  p.on("console", (msg) => {
+    if (msg.type() === "error") errors.push("console: " + msg.text());
+  });
+
+  await p.route("https://accounts.google.com/**", (r) =>
+    r.fulfill({ status: 200, contentType: "application/javascript", body: "" }),
+  );
+  const baseUrl =
+    process.argv[2] || "http://127.0.0.1:" + server.address().port;
+  await p.goto(baseUrl, { waitUntil: "networkidle" });
+
+  // Verify SEO tags and static SEO files
+  const seo = await p.evaluate(() => ({
+    title: document.title,
+    desc: document.querySelector('meta[name="description"]')?.content,
+    canonical: document.querySelector('link[rel="canonical"]')?.href,
+    ogImage: document.querySelector('meta[property="og:image"]')?.content,
+    jsonLd: document.querySelector('script[type="application/ld+json"]')
+      ?.textContent,
+  }));
+  assert(seo.title.includes("MyCloudList"));
+  assert(seo.desc && seo.desc.length > 80);
+  assert.equal(seo.canonical, "https://mycloudlist.com/");
+  assert.equal(seo.ogImage, "https://mycloudlist.com/og-image.jpg");
+  assert(JSON.parse(seo.jsonLd)["@graph"].length >= 2);
+
+  if (!process.argv[2]) {
+    const robotsRes = await p.request.get(baseUrl + "/robots.txt");
+    assert.equal(robotsRes.status(), 200);
+    assert(
+      (await robotsRes.text()).includes(
+        "Sitemap: https://mycloudlist.com/sitemap.xml",
+      ),
+    );
+    const sitemapRes = await p.request.get(baseUrl + "/sitemap.xml");
+    assert.equal(sitemapRes.status(), 200);
+    const notFoundRes = await p.request.get(baseUrl + "/nonexistent-page");
+    assert.equal(notFoundRes.status(), 404);
+  }
+
+  await p.screenshot({ path: "build/cloud.png", fullPage: true });
+
+  // Test Explore demo + encryption + decryption + workspace actions
   await p.click("#explore", { timeout: 5000 });
+  await p.screenshot({ path: "build/cloud-workspace.png" });
   await p.click("#accounts button:nth-child(2)");
+
+  // Test New folder modal
+  await p.click("#folder");
+  await p.fill("#text-input", "Vault Backups");
+  await p.click("#submit");
+  await p
+    .getByText("Vault Backups", { exact: true })
+    .waitFor({ timeout: 5000 });
+
+  // Test encrypted upload & decrypt download
   await p.click("#upload");
   await p.setInputFiles("#picker", {
     name: "file.txt",
@@ -55,10 +147,27 @@ try {
     fs.readFileSync(await (await download).path(), "utf8"),
     "clouds",
   );
+
+  // Test Duplicates view
+  await p.click("#accounts button:nth-child(1)");
+  await p.selectOption("#view", "Duplicates");
+  await p.getByText("reclaimable").waitFor({ timeout: 5000 });
+
+  // Test Sort largest first & CSV export
+  await p.selectOption("#view", "All files");
+  await p.selectOption("#sort", "size-desc");
+  const csvDownload = p.waitForEvent("download", { timeout: 5000 });
+  await p.click("#export");
+  const csvText = fs.readFileSync(await (await csvDownload).path(), "utf8");
+  assert(csvText.includes('"Account","Name","SizeBytes"'));
+
+  // Leave workspace and check mobile layout
   await p.click("#leave");
   await p.setViewportSize({ width: 390, height: 844 });
   await p.screenshot({ path: "build/cloud-mobile.png", fullPage: true });
   assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
+
+  // Simulated Google sign-in flow
   await p.route("https://www.googleapis.com/**", async (r) => {
     const req = r.request();
     const url = new URL(req.url());
@@ -75,6 +184,7 @@ try {
               id: "123",
               mimeType: "text/plain",
               size: 123,
+              modifiedTime: "2026-12-18T10:00:00Z",
             },
           ],
         };
@@ -98,7 +208,12 @@ try {
   await p.click("#login");
   await p.getByText("Example.txt").waitFor({ timeout: 5000 });
   assert.equal(await p.textContent("#total"), "1.0 GB used of 15.0 GB");
-  console.log("Browser encryption, download and mobile width OK");
+  assert.equal(
+    errors.length,
+    0,
+    "Unexpected browser errors: " + errors.join("; "),
+  );
+  console.log("All SEO, encryption, workspace, mobile & error checks PASSED");
 } finally {
   await b.close();
   server.close();

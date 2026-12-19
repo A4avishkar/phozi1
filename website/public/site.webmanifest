@@ -1,0 +1,22 @@
+{
+  "name": "MyCloudList",
+  "short_name": "MyCloudList",
+  "description": "Unified Google Drive workspace with multi-account search, duplicate finder, and client-side AES-256-GCM vault.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1a4ea8",
+  "theme_color": "#2166d5",
+  "icons": [
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,14 +1,22 @@
 {
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "mycloudlist",
-  "compatibility_date": "2026-01-01",
+  "compatibility_date": "2026-12-19",
   "assets": {
-    "directory": "./public"
+    "directory": "./public",
+    "not_found_handling": "404-page",
+  },
+  "observability": {
+    "enabled": true,
+    "traces": {
+      "enabled": true,
+    },
   },
   "workers_dev": true,
   "routes": [
     {
       "pattern": "mycloudlist.com",
-      "custom_domain": true
-    }
-  ]
+      "custom_domain": true,
+    },
+  ],
 }

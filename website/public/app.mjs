@@ -1,49 +1,77 @@
 import { unlock, seal } from "./vault.mjs";
+
 const $ = (id) => document.getElementById(id),
   demo = ["Personal", "Work", "Family"],
   usage = [10.5, 11.3, 6.6],
   colors = ["#3987fe", "#8672ed", "#20b6b0"];
+
 const client =
   "955738487841-3j97jreejjfl8jfg6tviqfek5dqcqftd.apps.googleusercontent.com";
-const folder = "application/vnd.google-apps.folder",
+const folderMime = "application/vnd.google-apps.folder",
   root = "https://www.googleapis.com/drive/v3/";
+
 let accounts = [],
   selected = null,
   trail = [],
   mode = "",
   timer,
   session = 0,
-  action;
+  action = null,
+  authPending = false,
+  busyCount = 0;
+
 function el(tag, text = "", cls = "") {
-  let n = document.createElement(tag);
-  n.className = cls;
-  n.textContent = text;
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined && text !== null) n.textContent = text;
   return n;
 }
-function btn(label, fn, cls) {
-  let b = el("button", label, cls);
-  b.onclick = () => run(fn);
+
+function btn(label, fn, cls = "") {
+  const b = el("button", label, cls);
+  b.type = "button";
+  b.onclick = () => run(fn, b);
   return b;
 }
+
 function notice(msg) {
   clearTimeout(timer);
   $("toast").textContent = msg;
   $("toast").hidden = false;
-  timer = setTimeout(() => ($("toast").hidden = true), 6500);
+  timer = setTimeout(() => {
+    $("toast").hidden = true;
+  }, 5500);
 }
-async function run(fn) {
+
+function setBusy(text = "") {
+  if (text) {
+    busyCount++;
+    $("busy-text").textContent = text;
+    $("busy-bar").hidden = false;
+  } else {
+    busyCount = Math.max(0, busyCount - 1);
+    if (busyCount === 0) $("busy-bar").hidden = true;
+  }
+}
+
+async function run(fn, triggerEl) {
+  if (triggerEl) triggerEl.disabled = true;
   try {
     await fn();
   } catch (e) {
     notice(
       e.name === "OperationError"
-        ? "Wrong password or damaged file."
-        : e.message,
+        ? "Wrong password or damaged vault file."
+        : e.message || "Something went wrong.",
     );
+  } finally {
+    if (triggerEl) triggerEl.disabled = false;
   }
 }
+
+// Render landing storage preview list
 demo.forEach((name, i) => {
-  let row = el("div", "", "between"),
+  const row = el("div", "", "between"),
     a = el("span", name),
     dot = el("i", "", "dot");
   dot.style.background = colors[i];
@@ -51,101 +79,288 @@ demo.forEach((name, i) => {
   row.append(a, el("span", usage[i] + " / 15 GB"));
   $("samples").append(row);
 });
+
 function save(file) {
-  let a = el("a");
+  const a = el("a");
   a.href = URL.createObjectURL(file);
   a.download = file.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
-function dialog(title, text, kind = "", fn) {
+
+function fmt(v) {
+  if (v == null || Number.isNaN(Number(v))) return "";
+  const n = Number(v);
+  if (n >= 1e9) return (n / 1e9).toFixed(1) + " GB";
+  if (n >= 1e6) return (n / 1e6).toFixed(1) + " MB";
+  return Math.max(1, Math.ceil(n / 1024)) + " KB";
+}
+
+function fmtDate(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function passwordScore(p) {
+  if (!p) return { pct: 0, label: "", color: "#cbd5e1" };
+  let s = 0;
+  if (p.length >= 12) s += 2;
+  if (p.length >= 16) s += 1;
+  if (/[a-z]/.test(p) && /[A-Z]/.test(p)) s += 1;
+  if (/\d/.test(p)) s += 1;
+  if (/[^A-Za-z0-9]/.test(p)) s += 1;
+  if (p.length < 12) {
+    return {
+      pct: Math.min(35, Math.round((p.length / 12) * 35)),
+      label: `${p.length}/12 characters minimum`,
+      color: "#d93025",
+    };
+  }
+  if (s <= 3) return { pct: 60, label: "Good password", color: "#e37400" };
+  if (s <= 5) return { pct: 82, label: "Strong password", color: "#1e8e3e" };
+  return { pct: 100, label: "Very strong passphrase", color: "#137333" };
+}
+
+function showFormError(msg) {
+  $("form-error").textContent = msg;
+  $("form-error").hidden = !msg;
+}
+
+function dialog(config, fn) {
+  const {
+    title,
+    text = "",
+    kind = "",
+    submitLabel = "Save",
+    danger = false,
+    showAccountSelect = false,
+    textLabel = "Name",
+    textValue = "",
+    textPlaceholder = "",
+  } = typeof config === "string"
+    ? { title: config, text: fn, kind: "" }
+    : config;
+
   $("heading").textContent = title;
   $("details").textContent = text;
   $("form").reset();
-  $("picker").hidden = !["local", "upload"].includes(kind);
-  $("picker").required = !$("picker").hidden;
+  showFormError("");
+
+  $("password").type = "password";
+  $("repeat").type = "password";
+  $("toggle-pass").textContent = "Show";
+
+  const hasPicker = kind === "local" || kind === "upload";
+  $("picker-wrap").hidden = !hasPicker;
+  $("picker").required = hasPicker;
   $("toggle").hidden = kind !== "upload";
-  $("submit").hidden = !kind;
-  $("submit").textContent =
-    kind === "upload"
-      ? "Upload to Drive"
-      : kind === "unlock"
-        ? "Decrypt & save"
-        : "Save a local copy";
+
+  $("account-select-wrap").hidden = !showAccountSelect;
+  if (showAccountSelect) {
+    $("account-select").replaceChildren(
+      ...accounts.map((a, idx) => {
+        const opt = el("option", a.email);
+        opt.value = String(idx);
+        return opt;
+      }),
+    );
+  }
+
+  const hasTextInput = kind === "prompt";
+  $("text-input-wrap").hidden = !hasTextInput;
+  $("text-input").required = hasTextInput;
+  if (hasTextInput) {
+    $("text-input-label").textContent = textLabel;
+    $("text-input").value = textValue;
+    $("text-input").placeholder = textPlaceholder;
+  }
+
+  const hasSubmit = Boolean(kind);
+  $("submit").hidden = !hasSubmit;
+  $("cancel-btn").hidden = !hasSubmit;
+  $("submit").className = danger ? "danger-btn" : "blue";
+  $("submit").textContent = submitLabel;
+
   function update() {
-    let active =
+    const files = [...$("picker").files];
+    if (files.length === 1) {
+      $("picked-summary").textContent =
+        `${files[0].name} (${fmt(files[0].size)})`;
+    } else if (files.length > 1) {
+      const totalBytes = files.reduce((n, f) => n + f.size, 0);
+      $("picked-summary").textContent =
+        `${files.length} files selected (${fmt(totalBytes)})`;
+    } else {
+      $("picked-summary").textContent =
+        kind === "local"
+          ? "Choose any file to encrypt, or a .mcl file to decrypt"
+          : "Max 32 MiB per encrypted .mcl file";
+    }
+
+    const active =
       kind === "unlock" ||
       kind === "local" ||
       (kind === "upload" && $("encrypt").checked);
-    $("password").hidden = $("warning").hidden = !active;
-    $("repeat").hidden =
-      !active ||
-      kind === "unlock" ||
-      (kind === "local" &&
-        [...$("picker").files].every((f) => f.name.endsWith(".mcl")));
-    for (let id of ["password", "repeat"]) $(id).required = !$(id).hidden;
+    $("pass-fields").hidden = !active;
+
+    const allMcl =
+      kind === "local" &&
+      files.length > 0 &&
+      files.every((f) => f.name.endsWith(".mcl"));
+    const needsConfirm =
+      active && kind !== "unlock" && !(kind === "local" && allMcl);
+    $("repeat").hidden = !needsConfirm;
+    $("strength").hidden = !needsConfirm;
+    $("password").required = active;
+    $("repeat").required = needsConfirm;
+
+    if (needsConfirm) {
+      const sc = passwordScore($("password").value);
+      $("strength-fill").style.width = sc.pct + "%";
+      $("strength-fill").style.background = sc.color;
+      $("strength-text").textContent = sc.label;
+    }
+    showFormError("");
   }
-  $("encrypt").onchange = $("picker").onchange = update;
+
+  $("encrypt").onchange = $("picker").onchange = $("password").oninput = update;
   update();
-  action = fn;
+
+  action = typeof config === "string" ? null : fn;
   $("modal").showModal();
+  if (hasTextInput) $("text-input").focus();
 }
-$("close").onclick = () => $("modal").close();
+
+$("toggle-pass").onclick = () => {
+  const show = $("password").type === "password";
+  $("password").type = show ? "text" : "password";
+  $("repeat").type = show ? "text" : "password";
+  $("toggle-pass").textContent = show ? "Hide" : "Show";
+};
+
+// Drag & drop support for file picker dropzone
+const dropzone = $("picker-wrap");
+["dragenter", "dragover"].forEach((ev) =>
+  dropzone.addEventListener(ev, (e) => {
+    e.preventDefault();
+    dropzone.classList.add("dragover");
+  }),
+);
+["dragleave", "drop"].forEach((ev) =>
+  dropzone.addEventListener(ev, (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+  }),
+);
+dropzone.addEventListener("drop", (e) => {
+  if (e.dataTransfer?.files?.length) {
+    $("picker").files = e.dataTransfer.files;
+    $("picker").dispatchEvent(new Event("change"));
+  }
+});
+
+$("close").onclick = $("cancel-btn").onclick = () => $("modal").close();
 $("modal").onclose = () => {
   $("form").reset();
+  showFormError("");
   action = null;
 };
+
 $("form").onsubmit = (e) => {
   e.preventDefault();
   if (!action) return;
-  const pass = $("password").value;
-  if (!$("repeat").hidden && (pass.length < 12 || pass !== $("repeat").value)) {
-    alert("Enter matching passwords with 12 or more characters.");
+  showFormError("");
+
+  if (!$("picker-wrap").hidden && !$("picker").files.length) {
+    showFormError("Choose at least one file first.");
     return;
   }
+
+  if (!$("text-input-wrap").hidden && !$("text-input").value.trim()) {
+    showFormError("Please enter a valid name.");
+    return;
+  }
+
+  const pass = $("password").value;
+  if (!$("repeat").hidden && (pass.length < 12 || pass !== $("repeat").value)) {
+    showFormError(
+      pass.length < 12
+        ? "Password must be at least 12 characters."
+        : "Passwords do not match.",
+    );
+    return;
+  }
+  if ($("password").required && !pass) {
+    showFormError("Enter your vault password.");
+    return;
+  }
+
   const fn = action,
     files = [...$("picker").files],
-    encrypt = $("encrypt").checked;
+    encrypt = $("encrypt").checked,
+    textVal = $("text-input").value.trim(),
+    acctIdx = Number($("account-select").value || 0);
+
   $("modal").close();
   run(async () => {
-    notice("Processing…");
-    await fn(files, pass, encrypt);
-    notice("Done");
+    setBusy("Processing…");
+    try {
+      await fn({ files, pass, encrypt, textVal, acctIdx });
+    } finally {
+      setBusy("");
+    }
   });
 };
+
 $("local").onclick = () =>
   dialog(
-    "Local vault",
-    "Choose a file to encrypt, or an existing .mcl file to decrypt. Nothing is uploaded.",
-    "local",
-    async (files, p) => {
-      for (let f of files)
-        save(await (f.name.endsWith(".mcl") ? unlock(f, p) : seal(f, p)));
+    {
+      title: "Local vault",
+      text: "Encrypt any file into a .mcl vault, or select an existing .mcl file to decrypt it. Everything stays on your device.",
+      kind: "local",
+      submitLabel: "Save a local copy",
+    },
+    async ({ files, pass }) => {
+      let ok = 0;
+      for (const f of files) {
+        setBusy(`Processing ${f.name}…`);
+        const out = await (f.name.endsWith(".mcl")
+          ? unlock(f, pass)
+          : seal(f, pass));
+        save(out);
+        ok++;
+      }
+      notice(`Saved ${ok} ${ok === 1 ? "file" : "files"} locally.`);
     },
   );
+
 $("privacy").onclick = () =>
-  dialog(
-    "Privacy",
-    "This site uses Google Drive access to list, search, download, upload, organize and trash files you choose. File content and account details travel directly between your browser and Google. Access tokens and file lists are held in memory until you close the workspace or reload. Cloudflare serves the site and may process network logs. Google provides sign-in. We do not sell your data or use it for ads. Vault passwords stay on this device. File size and upload time remain visible to Google.",
-  );
+  dialog({
+    title: "Privacy",
+    text: "This site uses Google Drive access to list, search, download, upload, organize, rename, and trash files you choose. File content and account details travel directly between your browser and Google.\n\nOAuth access tokens and file lists are held strictly in tab memory until you disconnect, close the workspace, or reload. Cloudflare serves static assets and may process standard network logs. We do not sell your data or run ads. Vault passwords stay on your device.",
+  });
+
 $("help").onclick = () =>
-  dialog(
-    "Help & account removal",
-    "Close the workspace to forget all accounts in this tab. Revoke access at myaccount.google.com/connections. No separate website account is created. Files stay in Drive until you remove them. To recover an encrypted file, choose Local vault and enter the original password. For privacy information, open Privacy in the header.",
-  );
-function fmt(v) {
-  return v == null
-    ? ""
-    : v >= 1e9
-      ? (v / 1e9).toFixed(1) + " GB"
-      : v >= 1e6
-        ? (v / 1e6).toFixed(1) + " MB"
-        : Math.ceil(v / 1024) + " KB";
+  dialog({
+    title: "Help & account removal",
+    text: "Close the workspace or click Disconnect to forget accounts in this tab. Revoke MyCloudList permissions anytime at myaccount.google.com/connections.\n\nNo separate website account is created. Encrypted .mcl files stay in your Drive until you remove them. To decrypt a local .mcl file offline, open Local vault and enter the original password.",
+  });
+
+function isExpired(a) {
+  return Boolean(a.exp && Date.now() > a.exp - 30000);
 }
+
 async function api(a, path, options = {}, binary = false) {
-  if (!a.token || Date.now() > a.exp)
-    throw Error("Reconnect " + a.email + " to continue.");
-  let res = await fetch(
+  if (!a.token || isExpired(a)) {
+    throw Error("Session expired for " + a.email + ". Reconnect to continue.");
+  }
+  const res = await fetch(
     path.startsWith("upload/")
       ? "https://www.googleapis.com/" + path
       : root + path,
@@ -154,91 +369,185 @@ async function api(a, path, options = {}, binary = false) {
       headers: { ...options.headers, Authorization: "Bearer " + a.token },
     },
   );
-  if (!res.ok)
+  if (!res.ok) {
+    if (res.status === 401) {
+      a.exp = Date.now() - 1000;
+      render();
+      throw Error(
+        "Session expired for " + a.email + ". Reconnect to continue.",
+      );
+    }
     throw Error(
-      res.status === 401
-        ? "Session expired. Reconnect Google Drive."
-        : "Drive request failed (" +
-            res.status +
-            "). Check account permissions.",
+      "Drive request failed (" + res.status + "). Check account permissions.",
     );
+  }
+  if (res.status === 204) return null;
   return binary ? res.blob() : res.json();
 }
+
 async function load(a, reset = false) {
-  if (reset) {
-    a.files = [];
-    a.next = null;
+  if (a.loading) return;
+  a.loading = true;
+  try {
+    if (reset) {
+      a.files = [];
+      a.next = null;
+    }
+    const params = new URLSearchParams({
+      fields:
+        "nextPageToken,files(id,name,size,mimeType,parents,trashed,md5Checksum,modifiedTime)",
+      pageSize: "500",
+      orderBy: "modifiedTime desc",
+      q: "'me' in owners",
+    });
+    if (a.next) params.set("pageToken", a.next);
+    const data = await api(a, "files?" + params);
+    if (reset) a.files = [];
+    a.files.push(...(data.files || []));
+    a.next = data.nextPageToken || null;
+  } finally {
+    a.loading = false;
   }
-  let params = new URLSearchParams({
-    fields:
-      "nextPageToken,files(id,name,size,mimeType,parents,trashed,md5Checksum,modifiedTime)",
-    pageSize: "500",
-    orderBy: "modifiedTime desc",
-    q: "'me' in owners",
-  });
-  if (a.next) params.set("pageToken", a.next);
-  let data = await api(a, "files?" + params);
-  a.files.push(...(data.files || []));
-  a.next = data.nextPageToken;
 }
-async function connect() {
-  if (!window.google?.accounts?.oauth2) {
+
+async function ensureGsiReady(maxWaitMs = 3500) {
+  if (window.google?.accounts?.oauth2) return true;
+  const start = Date.now();
+  while (Date.now() - start < maxWaitMs) {
+    await new Promise((r) => setTimeout(r, 150));
+    if (window.google?.accounts?.oauth2) return true;
+  }
+  return false;
+}
+
+async function connect(loginHint = "") {
+  if (authPending) {
+    notice("Google sign-in is already open.");
+    return;
+  }
+  if (!(await ensureGsiReady())) {
     notice("Google sign-in unavailable. Allow accounts.google.com and retry.");
     return;
   }
+  authPending = true;
   const epoch = session;
-  google.accounts.oauth2
-    .initTokenClient({
+  try {
+    const tokenClient = google.accounts.oauth2.initTokenClient({
       client_id: client,
       scope: "https://www.googleapis.com/auth/drive",
       include_granted_scopes: false,
-      error_callback: () =>
-        notice("Sign-in closed or blocked. Allow popups and retry."),
-      callback: (r) =>
+      error_callback: (err) => {
+        authPending = false;
+        const msg =
+          err?.type === "popup_failed_to_open"
+            ? "Pop-up was blocked. Allow pop-ups for mycloudlist.com and retry."
+            : err?.type === "popup_closed"
+              ? "Sign-in window was closed before completing."
+              : "Sign-in closed or blocked. Allow pop-ups and retry.";
+        notice(msg);
+      },
+      callback: (r) => {
+        authPending = false;
         run(async () => {
-          if (!r.access_token) throw Error("Google access was not granted.");
-          let a = {
+          if (!r?.access_token) throw Error("Google access was not granted.");
+          const ttlSec = Number(r.expires_in) || 3600;
+          const a = {
             token: r.access_token,
-            exp: Date.now() + r.expires_in * 1000,
+            exp: Date.now() + ttlSec * 1000,
           };
-          const info = await api(
-            a,
-            "about?fields=user(emailAddress),storageQuota",
-          );
-          a.email = info.user.emailAddress;
-          setQuota(a, info.storageQuota);
-          await load(a, true);
-          if (epoch !== session) return;
-          accounts = accounts.filter((x) => x.token && x.email !== a.email);
-          accounts.push(a);
-          mode = "drive";
-          choose(a);
-        }),
-    })
-    .requestAccessToken({ prompt: "select_account" });
+          setBusy("Loading Google Drive account…");
+          try {
+            const info = await api(
+              a,
+              "about?fields=user(emailAddress),storageQuota",
+            );
+            a.email = info.user.emailAddress;
+            setQuota(a, info.storageQuota);
+            await load(a, true);
+            if (epoch !== session) return;
+            accounts = accounts.filter((x) => x.token && x.email !== a.email);
+            accounts.push(a);
+            mode = "drive";
+            choose(a);
+            notice("Connected " + a.email);
+          } finally {
+            setBusy("");
+          }
+        });
+      },
+    });
+    tokenClient.requestAccessToken({
+      prompt: loginHint ? "" : "select_account",
+      ...(loginHint ? { login_hint: loginHint } : {}),
+    });
+  } catch (e) {
+    authPending = false;
+    throw e;
+  }
 }
-$("login").onclick = $("connect").onclick = () => run(connect);
+
+$("login").onclick =
+  $("connect").onclick =
+  $("add-account").onclick =
+    () => run(() => connect());
+
 $("explore").onclick = () => {
   mode = "demo";
-  accounts = demo.map((email, i) => ({
-    email,
-    used: usage[i] * 1e9,
-    capacity: 15e9,
-    storage: usage[i] + " / 15 GB",
-    files: ["Travel notes", "Project outline", "Recipes"].map((n, j) => {
-      let f = new File(["MyCloudList sample • " + email + " " + n], n + ".txt");
-      return {
+  const now = Date.now();
+  accounts = demo.map((email, i) => {
+    const folderId = "demo-folder-" + i;
+    const files = [
+      {
+        id: folderId,
+        name: email + " Docs",
+        mimeType: folderMime,
+        modifiedTime: new Date(now - 3600e3 * (i + 1)).toISOString(),
+      },
+      ...["Travel notes", "Project outline", "Recipes"].map((n, j) => {
+        const f = new File(
+          ["MyCloudList sample • " + email + " " + n],
+          n + ".txt",
+          { type: "text/plain" },
+        );
+        return {
+          id: crypto.randomUUID(),
+          name: f.name,
+          size: f.size,
+          local: f,
+          parents: j === 1 ? [folderId] : undefined,
+          md5Checksum:
+            n === "Recipes" ? "shared-recipes-md5" : "md5-" + i + "-" + j,
+          mimeType: "text/plain",
+          modifiedTime: new Date(now - 86400e3 * (j + 1)).toISOString(),
+        };
+      }),
+      {
         id: crypto.randomUUID(),
-        name: f.name,
-        size: f.size,
-        local: f,
-        md5Checksum: n,
-        mimeType: "text/plain",
-      };
-    }),
-  }));
+        name: i === 0 ? "Sunset_Beach.jpg" : "Team_Photo.jpg",
+        size: (i + 2) * 2_400_000,
+        mimeType: "image/jpeg",
+        md5Checksum: "photo-" + i,
+        local: new File(
+          ["sample image data"],
+          i === 0 ? "Sunset_Beach.jpg" : "Team_Photo.jpg",
+          {
+            type: "image/jpeg",
+          },
+        ),
+        modifiedTime: new Date(now - 86400e3 * 5).toISOString(),
+      },
+    ];
+    return {
+      email,
+      used: usage[i] * 1e9,
+      capacity: 15e9,
+      storage: usage[i] + " / 15 GB",
+      files,
+    };
+  });
   choose(null);
 };
+
 function choose(a) {
   selected = a;
   trail = [];
@@ -246,41 +555,408 @@ function choose(a) {
   $("view").value = "All files";
   render();
 }
+
+function disconnectAccount(a) {
+  if (a.token && window.google?.accounts?.oauth2?.revoke) {
+    try {
+      google.accounts.oauth2.revoke(a.token, () => {});
+    } catch {
+      // Ignore revoke errors on already-expired tokens
+    }
+  }
+  a.token = null;
+  accounts = accounts.filter((x) => x !== a);
+  if (!accounts.length) {
+    session++;
+    mode = "";
+    choose(null);
+    return;
+  }
+  if (selected === a) selected = null;
+  trail = [];
+  render();
+  notice("Disconnected " + a.email);
+}
+
 $("leave").onclick = () => {
   session++;
   accounts.forEach((a) => (a.token = null));
   accounts = [];
   mode = "";
+  clearTimeout(timer);
+  $("toast").hidden = true;
   choose(null);
 };
+
 $("search").oninput = render;
 $("view").onchange = render;
+$("sort").onchange = render;
 $("back").onclick = () => {
   trail.pop();
   render();
 };
+
 $("more").onclick = () =>
   run(async () => {
-    for (let a of scope()) if (a.next) await load(a);
-    render();
-  });
+    setBusy("Loading more files…");
+    try {
+      for (const a of scope()) if (a.next) await load(a);
+      render();
+    } finally {
+      setBusy("");
+    }
+  }, $("more"));
+
 const scope = () => (selected ? [selected] : accounts);
+
 function setQuota(a, q) {
   a.used = Number(q.usage || 0);
   a.capacity = Number(q.limit || 0);
   a.storage = fmt(a.used) + (a.capacity ? " / " + fmt(a.capacity) : " used");
 }
+
 $("reload").onclick = () =>
   run(async () => {
-    for (const a of scope()) if (a.token) await refresh(a);
-    render();
+    setBusy("Refreshing Drive data…");
+    try {
+      for (const a of scope()) if (a.token) await refresh(a, false);
+      render();
+      notice("Refreshed.");
+    } finally {
+      setBusy("");
+    }
+  }, $("reload"));
+
+function svgIcon(paths) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("width", "18");
+  svg.setAttribute("height", "18");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  for (const d of paths) {
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", d);
+    svg.append(p);
+  }
+  return svg;
+}
+
+function fileVisual(f) {
+  if (f.mimeType === folderMime) {
+    return {
+      cls: "dir",
+      color: "#b76e00",
+      paths: [
+        "M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z",
+      ],
+    };
+  }
+  if (f.name.endsWith(".mcl")) {
+    return {
+      cls: "vault",
+      color: "#5b3fd6",
+      paths: [
+        "M7 11V7a5 5 0 0 1 10 0v4",
+        "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z",
+      ],
+    };
+  }
+  if (f.mimeType?.startsWith("image/")) {
+    return {
+      cls: "",
+      color: "#1b64d6",
+      paths: [
+        "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+        "M21 15l-5-5L5 21",
+        "M8.5 8.5h.01",
+      ],
+    };
+  }
+  if (f.mimeType?.startsWith("video/")) {
+    return {
+      cls: "",
+      color: "#1b64d6",
+      paths: [
+        "M23 7l-7 5 7 5V7z",
+        "M3 5h11a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z",
+      ],
+    };
+  }
+  return {
+    cls: "",
+    color: "#2b5ba8",
+    paths: [
+      "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z",
+      "M14 2v6h6",
+      "M8 13h8",
+      "M8 17h5",
+    ],
+  };
+}
+
+function getFilteredRows() {
+  const parent = trail.at(-1),
+    view = $("view").value,
+    term = $("search").value.trim().toLowerCase(),
+    sortBy = $("sort").value;
+
+  const allScopeRows = scope().flatMap((a) => a.files.map((f) => ({ a, f })));
+  const counts = new Map();
+  for (const { f } of allScopeRows) {
+    if (!f.trashed && f.md5Checksum) {
+      counts.set(f.md5Checksum, (counts.get(f.md5Checksum) || 0) + 1);
+    }
+  }
+
+  const matched = [];
+  for (const { a, f } of allScopeRows) {
+    if (Boolean(f.trashed) !== (view === "Trash")) continue;
+    if (term && !f.name.toLowerCase().includes(term)) continue;
+    if (parent && !f.parents?.includes(parent.id)) continue;
+
+    const isVault = f.name.endsWith(".mcl");
+    if (
+      (view === "Vault" && !isVault) ||
+      (view === "Photos" && !f.mimeType?.startsWith("image/")) ||
+      (view === "Videos" && !f.mimeType?.startsWith("video/")) ||
+      (view === "Duplicates" && !(counts.get(f.md5Checksum) > 1))
+    ) {
+      continue;
+    }
+    matched.push({ a, f });
+  }
+
+  matched.sort((x, y) => {
+    const aDir = x.f.mimeType === folderMime ? 0 : 1;
+    const bDir = y.f.mimeType === folderMime ? 0 : 1;
+    if (sortBy === "modified-desc" && aDir !== bDir && !term) {
+      return aDir - bDir;
+    }
+    if (sortBy === "size-desc") {
+      return Number(y.f.size || 0) - Number(x.f.size || 0);
+    }
+    if (sortBy === "size-asc") {
+      return Number(x.f.size || 0) - Number(y.f.size || 0);
+    }
+    if (sortBy === "name-asc") {
+      return x.f.name.localeCompare(y.f.name);
+    }
+    return (
+      new Date(y.f.modifiedTime || 0).getTime() -
+      new Date(x.f.modifiedTime || 0).getTime()
+    );
   });
+
+  return { matched, counts, allScopeRows };
+}
+
+function renderFileRow(a, f) {
+  const isVault = f.name.endsWith(".mcl"),
+    isDir = f.mimeType === folderMime,
+    vis = fileVisual(f);
+
+  const row = el("div", "", "file between"),
+    main = el("div", "", "file-main"),
+    badge = el("span", "", "file-badge " + vis.cls),
+    meta = el("div", "", "file-meta");
+  badge.style.color = vis.color;
+  badge.append(svgIcon(vis.paths));
+
+  const subParts = [a.email];
+  if (f.size != null) subParts.push(fmt(f.size));
+  const dateStr = fmtDate(f.modifiedTime);
+  if (dateStr) subParts.push(dateStr);
+  if (isVault) subParts.push("Encrypted .mcl");
+
+  meta.append(
+    el("b", f.name, "file-name"),
+    el("small", subParts.join(" · "), "file-sub"),
+  );
+  main.append(badge, meta);
+  row.append(main);
+
+  const actions = el("div", "", "file-actions");
+
+  if (!f.trashed) {
+    if (isDir) {
+      actions.append(
+        btn("Open", () => {
+          selected = a;
+          trail.push(f);
+          $("search").value = "";
+          render();
+        }),
+      );
+    } else if (f.mimeType?.startsWith("application/vnd.google-apps.")) {
+      actions.append(
+        btn("Open in Drive", () =>
+          window.open(
+            "https://drive.google.com/open?id=" + encodeURIComponent(f.id),
+            "_blank",
+            "noopener,noreferrer",
+          ),
+        ),
+      );
+    } else {
+      actions.append(
+        btn(isVault ? "Decrypt" : "Download", async () => {
+          const download = async () =>
+            f.local ||
+            new File(
+              [
+                await api(
+                  a,
+                  "files/" + encodeURIComponent(f.id) + "?alt=media",
+                  {},
+                  true,
+                ),
+              ],
+              f.name,
+            );
+          if (isVault) {
+            dialog(
+              {
+                title: "Unlock file",
+                text: `Enter the password used to encrypt ${f.name}.`,
+                kind: "unlock",
+                submitLabel: "Decrypt & save",
+              },
+              async ({ pass }) => save(await unlock(await download(), pass)),
+            );
+          } else {
+            setBusy(`Downloading ${f.name}…`);
+            try {
+              save(await download());
+            } finally {
+              setBusy("");
+            }
+          }
+        }),
+      );
+    }
+
+    actions.append(
+      btn("Rename", () => {
+        dialog(
+          {
+            title: "Rename item",
+            text: `Choose a new name for "${f.name}".`,
+            kind: "prompt",
+            textLabel: "New name",
+            textValue: f.name,
+            submitLabel: "Rename",
+          },
+          async ({ textVal }) => {
+            if (textVal === f.name) return;
+            if (a.token) {
+              await api(a, "files/" + encodeURIComponent(f.id), {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: textVal }),
+              });
+            }
+            f.name = textVal;
+            render();
+            notice("Renamed.");
+          },
+        );
+      }),
+    );
+
+    actions.append(
+      btn("Trash", () => {
+        dialog(
+          {
+            title: "Move to Trash?",
+            text: `"${f.name}" will be moved to Google Drive Trash. You can restore it from the Trash view.`,
+            kind: "confirm",
+            submitLabel: "Move to Trash",
+            danger: true,
+          },
+          async () => {
+            if (a.token) {
+              await api(a, "files/" + encodeURIComponent(f.id), {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ trashed: true }),
+              });
+            }
+            f.trashed = true;
+            render();
+            notice("Moved to Trash.");
+          },
+        );
+      }),
+    );
+  } else {
+    actions.append(
+      btn("Restore", async () => {
+        if (a.token) {
+          await api(a, "files/" + encodeURIComponent(f.id), {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ trashed: false }),
+          });
+        }
+        f.trashed = false;
+        render();
+        notice("Restored from Trash.");
+      }),
+      btn(
+        "Delete forever",
+        () => {
+          dialog(
+            {
+              title: "Delete forever?",
+              text: `"${f.name}" will be permanently deleted and cannot be recovered.`,
+              kind: "confirm",
+              submitLabel: "Delete forever",
+              danger: true,
+            },
+            async () => {
+              if (a.token) {
+                await api(a, "files/" + encodeURIComponent(f.id), {
+                  method: "DELETE",
+                });
+              } else if (f.size) {
+                a.used = Math.max(0, a.used - Number(f.size));
+                setQuota(a, { usage: a.used, limit: a.capacity });
+              }
+              a.files = a.files.filter((x) => x !== f);
+              render();
+              notice("Permanently deleted.");
+            },
+          );
+        },
+        "danger-btn",
+      ),
+    );
+  }
+
+  row.append(actions);
+  return row;
+}
+
 function render() {
+  $("landing").hidden = !!mode;
   $("welcome").hidden = !!mode;
   $("workspace").hidden = !mode;
   if (!mode) return;
+
   $("title").textContent =
     mode === "demo" ? "Demo · Changes stay in this tab" : "My files";
+  $("workspace-sub").textContent =
+    mode === "demo"
+      ? "Interactive sandbox with local sample files"
+      : `${accounts.length} connected ${accounts.length === 1 ? "Google account" : "Google accounts"} · In-memory session`;
+  $("add-account").hidden = mode === "demo";
+
   const used = scope().reduce((n, a) => n + a.used, 0);
   const capacity = scope().every((a) => a.capacity)
     ? scope().reduce((n, a) => n + a.capacity, 0)
@@ -290,126 +966,220 @@ function render() {
   $("usage").hidden = !capacity;
   $("usage").max = capacity || 1;
   $("usage").value = used;
+  const pct = capacity ? Math.min(100, Math.round((used / capacity) * 100)) : 0;
+  $("usage-fill").style.width = pct + "%";
+  $("usage-pct").textContent = capacity ? pct + "% full" : "";
+
   $("accounts").replaceChildren(
-    ...[null, ...accounts].map((a) =>
-      btn(
-        a ? a.email + " · " + a.storage : "All accounts",
+    ...[null, ...accounts].map((a) => {
+      const expired = a && a.token && isExpired(a);
+      return btn(
+        a
+          ? a.email + " · " + a.storage + (expired ? " (Expired)" : "")
+          : "All accounts",
         () => choose(a),
         a === selected ? "active" : "",
-      ),
-    ),
+      );
+    }),
   );
-  const parent = trail.at(-1),
-    view = $("view").value,
-    term = $("search").value.toLowerCase();
-  $("location").textContent = parent
-    ? trail.map((f) => f.name).join(" / ")
-    : selected
-      ? "All loaded files"
-      : "Select an account to upload or create a folder.";
-  $("back").hidden = !parent;
-  $("more").hidden = !scope().some((a) => a.next);
-  const rows = scope().flatMap((a) => a.files.map((f) => ({ a, f }))),
-    counts = new Map();
-  for (let { f } of rows)
-    if (!f.trashed && f.md5Checksum)
-      counts.set(f.md5Checksum, (counts.get(f.md5Checksum) || 0) + 1);
-  $("files").replaceChildren();
-  for (let { a, f } of rows) {
-    if (
-      Boolean(f.trashed) !== (view === "Trash") ||
-      !f.name.toLowerCase().includes(term) ||
-      (parent && !f.parents?.includes(parent.id))
-    )
-      continue;
-    let vault = f.name.endsWith(".mcl"),
-      dir = f.mimeType === folder;
-    if (
-      (view === "Vault" && !vault) ||
-      (view === "Photos" && !f.mimeType?.startsWith("image/")) ||
-      (view === "Videos" && !f.mimeType?.startsWith("video/")) ||
-      (view === "Duplicates" && !(counts.get(f.md5Checksum) > 1))
-    )
-      continue;
-    let row = el("div", "", "file between"),
-      info = el("div");
-    info.append(
-      el("b", (dir ? "📁 " : vault ? "🔒 " : "") + f.name),
-      el("br"),
-      el("small", a.email + "  " + fmt(f.size)),
+
+  // Selected account action bar (reconnect / disconnect)
+  if (selected && mode === "drive") {
+    $("account-bar").hidden = false;
+    const expired = isExpired(selected);
+    const left = el(
+      "span",
+      expired
+        ? `Session expired for ${selected.email}. Reconnect to upload or download.`
+        : `Active account: ${selected.email}`,
     );
-    row.append(info);
-    if (!f.trashed) {
-      if (dir)
-        row.append(
-          btn("Open", () => {
-            selected = a;
-            trail.push(f);
-            $("search").value = "";
-            render();
-          }),
-        );
-      else if (f.mimeType?.startsWith("application/vnd.google-apps."))
-        row.append(
-          btn("Open in Drive", () =>
-            window.open(
-              "https://drive.google.com/open?id=" + encodeURIComponent(f.id),
-              "_blank",
-              "noopener",
-            ),
-          ),
-        );
-      else
-        row.append(
-          btn(vault ? "Decrypt" : "Download", async () => {
-            const download = async () =>
-              f.local ||
-              new File(
-                [
-                  await api(
-                    a,
-                    "files/" + encodeURIComponent(f.id) + "?alt=media",
-                    {},
-                    true,
-                  ),
-                ],
-                f.name,
-              );
-            if (vault)
-              dialog(
-                "Unlock file",
-                "Enter the password used at upload.",
-                "unlock",
-                async (_, p) => save(await unlock(await download(), p)),
-              );
-            else save(await download());
-          }),
-        );
+    const right = el("div", "", "row compact-row");
+    if (expired) {
+      right.append(btn("Reconnect", () => connect(selected.email), "blue"));
     }
-    row.append(
-      btn(f.trashed ? "Restore" : "Trash", async () => {
-        if (!f.trashed && !confirm("Move " + f.name + " to Trash?")) return;
-        if (a.token)
-          await api(a, "files/" + encodeURIComponent(f.id), {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ trashed: !f.trashed }),
-          });
-        f.trashed = !f.trashed;
-        render();
-      }),
+    right.append(
+      btn("Disconnect", () => disconnectAccount(selected), "ghost-dark"),
     );
-    $("files").append(row);
+    $("account-bar").replaceChildren(left, right);
+  } else {
+    $("account-bar").hidden = true;
   }
-  if (!$("files").childElementCount)
-    $("files").append(el("p", "No matching files in the loaded results."));
+
+  // Breadcrumbs & location
+  const parent = trail.at(-1);
+  $("back").hidden = !parent;
+  if (parent) {
+    const crumbs = [
+      btn(
+        selected ? selected.email : "All files",
+        () => {
+          trail = [];
+          render();
+        },
+        "crumb",
+      ),
+    ];
+    trail.forEach((folder, idx) => {
+      crumbs.push(el("span", "/", "crumb-sep"));
+      crumbs.push(
+        btn(
+          folder.name,
+          () => {
+            trail = trail.slice(0, idx + 1);
+            render();
+          },
+          "crumb",
+        ),
+      );
+    });
+    $("breadcrumbs").replaceChildren(...crumbs);
+    $("location").textContent = "";
+  } else {
+    $("breadcrumbs").replaceChildren();
+    $("location").textContent = selected
+      ? "All loaded files"
+      : "Viewing all connected accounts";
+  }
+
+  $("more").hidden = !scope().some((a) => a.next);
+
+  const { matched, counts, allScopeRows } = getFilteredRows();
+
+  // Category breakdown chips
+  let activeCount = 0,
+    photoCount = 0,
+    videoCount = 0,
+    vaultCount = 0,
+    dupCount = 0;
+  for (const { f } of allScopeRows) {
+    if (f.trashed) continue;
+    activeCount++;
+    if (f.mimeType?.startsWith("image/")) photoCount++;
+    if (f.mimeType?.startsWith("video/")) videoCount++;
+    if (f.name.endsWith(".mcl")) vaultCount++;
+    if (f.md5Checksum && counts.get(f.md5Checksum) > 1) dupCount++;
+  }
+  $("breakdown").replaceChildren(
+    el("span", `${activeCount} files loaded`, "stat-chip"),
+    el("span", `${photoCount} photos`, "stat-chip"),
+    el("span", `${videoCount} videos`, "stat-chip"),
+    el("span", `${vaultCount} vault`, "stat-chip"),
+    el("span", `${dupCount} duplicates`, "stat-chip"),
+  );
+
+  $("result-count").textContent =
+    `${matched.length} ${matched.length === 1 ? "item" : "items"}`;
+
+  $("files").replaceChildren();
+  const view = $("view").value;
+
+  if (view === "Duplicates" && matched.length > 0) {
+    const groups = new Map();
+    for (const item of matched) {
+      const k = item.f.md5Checksum;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(item);
+    }
+    const sortedGroups = [...groups.values()].sort((g1, g2) => {
+      const w1 = Number(g1[0].f.size || 0) * (g1.length - 1);
+      const w2 = Number(g2[0].f.size || 0) * (g2.length - 1);
+      return w2 - w1;
+    });
+    const totalWasted = sortedGroups.reduce(
+      (sum, g) => sum + Number(g[0].f.size || 0) * (g.length - 1),
+      0,
+    );
+    $("files").append(
+      el(
+        "div",
+        `${sortedGroups.length} duplicate ${sortedGroups.length === 1 ? "group" : "groups"} found · ${fmt(totalWasted) || "0 KB"} reclaimable`,
+        "dup-banner",
+      ),
+    );
+    for (const group of sortedGroups) {
+      const wasted = Number(group[0].f.size || 0) * (group.length - 1);
+      const hdr = el(
+        "div",
+        `${group.length} identical copies · ${fmt(wasted) || "0 KB"} extra`,
+        "dup-group-header",
+      );
+      $("files").append(hdr);
+      for (const { a, f } of group) {
+        $("files").append(renderFileRow(a, f));
+      }
+    }
+    return;
+  }
+
+  for (const { a, f } of matched) {
+    $("files").append(renderFileRow(a, f));
+  }
+
+  if (!$("files").childElementCount) {
+    const empty = el("div", "", "empty-state");
+    empty.append(
+      el("strong", "No matching files"),
+      el(
+        "p",
+        scope().some((a) => a.next)
+          ? "Try clearing your search or click Load more files below to scan older items."
+          : "Try another search term, category filter, or upload a new file.",
+      ),
+    );
+    $("files").append(empty);
+  }
 }
+
+$("export").onclick = () => {
+  const { matched } = getFilteredRows();
+  if (!matched.length) {
+    notice("No files to export.");
+    return;
+  }
+  const esc = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const lines = [
+    [
+      "Account",
+      "Name",
+      "SizeBytes",
+      "MimeType",
+      "ModifiedTime",
+      "Trashed",
+      "Id",
+    ]
+      .map(esc)
+      .join(","),
+  ];
+  for (const { a, f } of matched) {
+    lines.push(
+      [
+        a.email,
+        f.name,
+        f.size ?? "",
+        f.mimeType ?? "",
+        f.modifiedTime ?? "",
+        Boolean(f.trashed),
+        f.id,
+      ]
+        .map(esc)
+        .join(","),
+    );
+  }
+  const file = new File(
+    [lines.join("\n")],
+    `mycloudlist-export-${new Date().toISOString().slice(0, 10)}.csv`,
+    { type: "text/csv;charset=utf-8" },
+  );
+  save(file);
+  notice(`Exported ${matched.length} rows to CSV.`);
+};
+
 async function put(a, name, file, destination = trail.at(-1)?.id) {
   if (!accounts.includes(a)) throw Error("Workspace closed.");
   const meta = {
     name,
     ...(destination ? { parents: [destination] } : {}),
-    ...(!file ? { mimeType: folder } : {}),
+    ...(!file ? { mimeType: folderMime } : {}),
   };
   if (mode === "demo") {
     a.files.unshift({
@@ -418,7 +1188,12 @@ async function put(a, name, file, destination = trail.at(-1)?.id) {
       id: crypto.randomUUID(),
       size: file?.size,
       mimeType: file?.type || meta.mimeType,
+      modifiedTime: new Date().toISOString(),
     });
+    if (file?.size) {
+      a.used += Number(file.size);
+      setQuota(a, { usage: a.used, limit: a.capacity });
+    }
     return;
   }
   if (!file) {
@@ -430,16 +1205,16 @@ async function put(a, name, file, destination = trail.at(-1)?.id) {
     return;
   }
   const b = crypto.randomUUID(),
-    type = "multipart/related; boundary=" + b;
+    type = "multipart/related; boundary=" + b,
+    safeMime = (file.type || "application/octet-stream").replace(
+      /[\r\n]+/g,
+      "",
+    );
   const body = new Blob(
     [
       "--" + b + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n",
       JSON.stringify(meta),
-      "\r\n--" +
-        b +
-        "\r\nContent-Type: " +
-        (file.type || "application/octet-stream") +
-        "\r\n\r\n",
+      "\r\n--" + b + "\r\nContent-Type: " + safeMime + "\r\n\r\n",
       file,
       "\r\n--" + b + "--\r\n",
     ],
@@ -450,42 +1225,77 @@ async function put(a, name, file, destination = trail.at(-1)?.id) {
     body,
   });
 }
-async function refresh(a) {
+
+async function refresh(a, resetView = false) {
   if (a.token) {
     await load(a, true);
     setQuota(a, (await api(a, "about?fields=storageQuota")).storageQuota);
   }
-  $("view").value = "All files";
-  $("search").value = "";
+  if (resetView) {
+    $("view").value = "All files";
+    $("search").value = "";
+  }
   render();
 }
-$("folder").onclick = () =>
-  run(async () => {
-    const a = selected;
-    if (!a) return notice("Choose an account first.");
-    let name = prompt("Folder name")?.trim();
-    if (name) {
-      await put(a, name);
-      await refresh(a);
-    }
-  });
-$("upload").onclick = () => {
-  const a = selected,
-    destination = trail.at(-1)?.id;
-  if (!a) return notice("Choose an account first.");
+
+$("folder").onclick = () => {
+  if (!accounts.length) return notice("Connect an account first.");
+  const target = selected || (accounts.length === 1 ? accounts[0] : null);
   dialog(
-    "Upload files",
-    mode === "demo"
-      ? "Demo only. Files disappear when you close this tab."
-      : "Destination: " + a.email,
-    "upload",
-    async (files, p, encrypt) => {
-      for (let file of files) {
-        const f = encrypt ? await seal(file, p) : file;
+    {
+      title: "New folder",
+      text: target
+        ? `Create a folder in ${target.email}`
+        : "Select the account for the new folder.",
+      kind: "prompt",
+      textLabel: "Folder name",
+      textPlaceholder: "e.g. Tax Receipts 2026",
+      showAccountSelect: !target,
+      submitLabel: "Create folder",
+    },
+    async ({ textVal, acctIdx }) => {
+      const a = target || accounts[acctIdx];
+      if (!a) return;
+      await put(a, textVal);
+      await refresh(a, false);
+      notice(`Created folder "${textVal}".`);
+    },
+  );
+};
+
+$("upload").onclick = () => {
+  if (!accounts.length) return notice("Connect an account first.");
+  const target = selected || (accounts.length === 1 ? accounts[0] : null),
+    destination = trail.at(-1)?.id;
+  dialog(
+    {
+      title: "Upload files",
+      text:
+        mode === "demo"
+          ? "Demo sandbox: uploaded files stay only in this browser tab."
+          : target
+            ? "Destination: " + target.email
+            : "Choose which Google account should receive these files.",
+      kind: "upload",
+      showAccountSelect: !target,
+      submitLabel: "Upload to Drive",
+    },
+    async ({ files, pass, encrypt, acctIdx }) => {
+      const a = target || accounts[acctIdx];
+      if (!a) return;
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        setBusy(
+          `${encrypt ? "Encrypting & uploading" : "Uploading"} ${i + 1} of ${files.length}: ${file.name}…`,
+        );
+        const f = encrypt ? await seal(file, pass) : file;
         if (!accounts.includes(a)) throw Error("Workspace closed.");
         await put(a, f.name, f, destination || null);
       }
-      await refresh(a);
+      await refresh(a, false);
+      notice(
+        `Uploaded ${files.length} ${files.length === 1 ? "file" : "files"}.`,
+      );
     },
   );
 };
