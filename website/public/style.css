@@ -248,11 +248,14 @@ header {
   gap: 9px;
 }
 
-.brand svg {
+.brand svg,
+.brand-logo {
+  border-radius: 10px;
   transition: transform 0.25s ease;
 }
 
-.brand:hover svg {
+.brand:hover svg,
+.brand:hover .brand-logo {
   transform: scale(1.08) rotate(-4deg);
 }
 

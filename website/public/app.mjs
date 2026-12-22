@@ -12,7 +12,7 @@ const folderMime = "application/vnd.google-apps.folder",
 
 const HERO_MODES = {
   welcome: {
-    img: "/chars/welcome.webp",
+    img: "/chars/mascot-logo.webp",
     badge: "Interactive",
     speech: "Hi! Tap a mode below or launch the live Drive demo.",
     used: "28.4 GB",
@@ -43,8 +43,8 @@ const HERO_MODES = {
 
 const CREW_INFO = {
   welcome: {
-    img: "/chars/welcome.webp",
-    title: "Greeter · Multi-Drive Onboarding",
+    img: "/chars/mascot-logo.webp",
+    title: "Cloudy · Multi-Drive Onboarding",
     desc: "Connects Personal, Work, and Family Google accounts into one unified search view—with zero password sharing.",
     cmd: "reset",
   },
@@ -121,8 +121,8 @@ function setCopilotState(charKey, title, message) {
     uploader: "/chars/uploader.webp",
     loading: "/chars/loading.webp",
     trouble: "/chars/trouble.webp",
-    peace: "/chars/peace.webp",
-    welcome: "/chars/welcome.webp",
+    peace: "/chars/mascot-logo.webp",
+    welcome: "/chars/mascot-logo.webp",
   };
   if ($("ws-mascot")) popImage($("ws-mascot"), map[charKey] || map.captain);
   if ($("copilot-status-title") && title)

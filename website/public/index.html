@@ -48,7 +48,6 @@
     <meta name="twitter:image" content="https://mycloudlist.com/og-image.jpg" />
 
     <!-- Icons & PWA Manifest -->
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
     <link rel="manifest" href="/site.webmanifest" />
@@ -57,7 +56,7 @@
     <link
       rel="preload"
       as="image"
-      href="/chars/welcome.webp"
+      href="/chars/mascot-logo.webp"
       type="image/webp"
     />
     <link rel="stylesheet" href="/style.css" />
@@ -133,19 +132,13 @@
 
     <header>
       <a href="/" class="brand">
-        <svg width="40" height="36" viewBox="0 0 48 40" aria-hidden="true">
-          <path
-            fill="white"
-            d="M12 36a11 11 0 0 1-1-22 14 14 0 0 1 27 3 10 10 0 0 1-1 19Z"
-          />
-          <path
-            stroke="#2166d5"
-            fill="none"
-            stroke-width="3"
-            stroke-linecap="round"
-            d="M17 20h12m-12 6h8"
-          />
-        </svg>
+        <img
+          src="/favicon.png"
+          alt="MyCloudList logo"
+          width="38"
+          height="38"
+          class="brand-logo"
+        />
         <span>MyCloudList</span>
       </a>
       <nav aria-label="Primary navigation">
@@ -238,10 +231,10 @@
               <div class="mascot-ring" aria-hidden="true"></div>
               <img
                 id="hero-mascot"
-                src="/chars/welcome.webp"
-                alt="Phozi Cloud Copilot character"
+                src="/chars/mascot-logo.webp"
+                alt="MyCloudList Cloud Checklist Mascot"
                 width="176"
-                height="170"
+                height="176"
                 class="mascot-img anim-float"
               />
               <div class="speech-bubble" id="hero-speech" aria-live="polite">
@@ -324,13 +317,13 @@
               data-crew="welcome"
             >
               <img
-                src="/chars/welcome.webp"
-                alt="Welcome Cloud mascot"
+                src="/chars/mascot-logo.webp"
+                alt="MyCloudList Checklist Mascot"
                 width="110"
-                height="106"
+                height="110"
                 loading="lazy"
               />
-              <b>Greeter</b>
+              <b>Cloudy</b>
               <small>Multi-Drive Onboarding</small>
             </button>
             <button type="button" class="panel crew-card" data-crew="analyst">
@@ -392,14 +385,14 @@
           <div class="panel crew-spotlight" id="crew-spotlight">
             <img
               id="spotlight-img"
-              src="/chars/welcome.webp"
+              src="/chars/mascot-logo.webp"
               alt="Selected Cloud Crew character"
               width="92"
               height="92"
             />
             <div>
               <strong id="spotlight-name"
-                >Greeter · Multi-Drive Onboarding</strong
+                >Cloudy · Multi-Drive Onboarding</strong
               >
               <p id="spotlight-desc">
                 Connects Personal, Work, and Family Google accounts into a
