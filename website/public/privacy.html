@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Privacy Policy · MyCloudList</title>
+    <meta
+      name="description"
+      content="MyCloudList Privacy Policy and Google API Services User Data Policy (Limited Use) disclosure."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://mycloudlist.com/privacy.html" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.png" type="image/png" sizes="64x64" />
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <header>
+      <a href="/" class="brand">
+        <svg width="40" height="36" viewBox="0 0 48 40" aria-hidden="true">
+          <path
+            fill="white"
+            d="M12 36a11 11 0 0 1-1-22 14 14 0 0 1 27 3 10 10 0 0 1-1 19Z"
+          />
+          <path
+            stroke="#2166d5"
+            fill="none"
+            stroke-width="3"
+            stroke-linecap="round"
+            d="M17 20h12m-12 6h8"
+          />
+        </svg>
+        <span>MyCloudList</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="/" class="nav-link">Home</a>
+        <a href="/terms.html" class="nav-link">Terms</a>
+      </nav>
+    </header>
+
+    <main>
+      <article class="panel legal-card">
+        <span class="badge-pill">Last updated: December 22, 2026</span>
+        <h1>Privacy Policy</h1>
+        <p>
+          MyCloudList (<a href="https://mycloudlist.com/">mycloudlist.com</a>)
+          is a client-side Google Drive companion and local file encryption
+          tool. We built the site so your files, OAuth tokens, and vault
+          passwords stay in your browser rather than on our servers.
+        </p>
+
+        <h2>1. Information We Access via Google APIs</h2>
+        <p>
+          When you click <strong>Continue with Google</strong> or
+          <strong>Connect Google Drive</strong>, MyCloudList requests access to
+          Google Drive (<code>https://www.googleapis.com/auth/drive</code>) so
+          you can:
+        </p>
+        <ul>
+          <li>
+            View your connected Google account email address and Drive storage
+            quota.
+          </li>
+          <li>
+            List, search, sort, and browse files and folders you own across
+            connected accounts.
+          </li>
+          <li>
+            Detect duplicate files using Google Drive MD5 checksum metadata.
+          </li>
+          <li>
+            Download, rename, create folders, upload files (optionally encrypted
+            as <code>.mcl</code>), move items to Trash, restore items, or
+            permanently delete trashed items at your explicit request.
+          </li>
+        </ul>
+
+        <h2>2. Google API Services User Data Policy (Limited Use)</h2>
+        <p>
+          MyCloudList's use and transfer of information received from Google
+          APIs to any other app will adhere to the
+          <a
+            href="https://developers.google.com/terms/api-services-user-data-policy"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Google API Services User Data Policy</a
+          >, including the Limited Use requirements.
+        </p>
+        <ul>
+          <li>
+            We do not sell, rent, or transfer Google user data to third parties
+            or data brokers.
+          </li>
+          <li>
+            We do not use Google user data for advertising, profiling, or
+            training AI/ML models.
+          </li>
+          <li>
+            We do not store your Google Drive file contents, file lists, or
+            OAuth tokens on any MyCloudList backend database.
+          </li>
+        </ul>
+
+        <h2>3. Direct Browser-to-Google Architecture &amp; Storage</h2>
+        <p>
+          All Google Drive API requests run directly from your browser to
+          <code>https://www.googleapis.com</code>. Short-lived OAuth access
+          tokens and loaded file metadata remain solely in your active browser
+          tab's memory and are cleared when you click
+          <strong>Disconnect</strong>, <strong>Close workspace</strong>, or
+          close/reload the tab.
+        </p>
+
+        <h2>4. Client-Side Encryption (.mcl Vault)</h2>
+        <p>
+          Vault encryption and decryption run locally in your browser using the
+          Web Crypto API (PBKDF2-HMAC-SHA256 with 600,000 iterations and
+          AES-256-GCM). Vault passwords never leave your device. If you upload
+          an encrypted <code>.mcl</code> file to Google Drive, ciphertext size
+          and upload timestamps remain visible to Google.
+        </p>
+
+        <h2>5. Hosting &amp; Infrastructure Logs</h2>
+        <p>
+          MyCloudList is served as static files via Cloudflare. Cloudflare may
+          process standard HTTP request metadata (such as IP address and request
+          headers) for security, DDoS protection, and delivery.
+        </p>
+
+        <h2>6. Revoking Access &amp; Contact</h2>
+        <p>
+          You can disconnect an account in the workspace at any time or revoke
+          MyCloudList's access permanently in your Google Account settings at
+          <a
+            href="https://myaccount.google.com/connections"
+            target="_blank"
+            rel="noopener noreferrer"
+            >myaccount.google.com/connections</a
+          >. For privacy questions, contact
+          <a href="mailto:aforavishkar@gmail.com">aforavishkar@gmail.com</a>.
+        </p>
+
+        <div class="row">
+          <a class="btn primary" href="/">Back to MyCloudList</a>
+        </div>
+      </article>
+    </main>
+
+    <footer>
+      <div class="footer-brand">
+        <strong>MyCloudList</strong>
+        <span>&middot;</span>
+        <span>Independent Google Drive companion</span>
+      </div>
+      <div class="footer-links">
+        <a href="/privacy.html">Privacy Policy</a>
+        <a href="/terms.html">Terms of Service</a>
+        <a
+          href="https://myaccount.google.com/connections"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Google Permissions</a
+        >
+      </div>
+    </footer>
+  </body>
+</html>

@@ -106,6 +106,11 @@ try {
     );
     const sitemapRes = await p.request.get(baseUrl + "/sitemap.xml");
     assert.equal(sitemapRes.status(), 200);
+    const privacyRes = await p.request.get(baseUrl + "/privacy.html");
+    assert.equal(privacyRes.status(), 200);
+    assert((await privacyRes.text()).includes("Limited Use"));
+    const termsRes = await p.request.get(baseUrl + "/terms.html");
+    assert.equal(termsRes.status(), 200);
     const notFoundRes = await p.request.get(baseUrl + "/nonexistent-page");
     assert.equal(notFoundRes.status(), 404);
   }
