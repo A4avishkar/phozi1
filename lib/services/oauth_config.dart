@@ -16,11 +16,10 @@ class OAuthConfig {
 
   /// The HTTPS redirect that Google will call after auth.
   ///
-  /// This should be a Firebase Hosting / web page that ultimately redirects
-  /// back into the app using the custom scheme below, so that
-  /// `flutter_web_auth_2` can capture the final URL.
+  /// Hosted on mycloudlist.com so it forwards `code=...` back into the app
+  /// using the custom scheme below, so `flutter_web_auth_2` captures the URL.
   static const String redirectUri =
-      'https://avishkar.site/phozi/redirect.html';
+      'https://mycloudlist.com/phozi/redirect.html';
 
   /// Custom URL scheme handled by the app (see AndroidManifest intent filter).
   ///
