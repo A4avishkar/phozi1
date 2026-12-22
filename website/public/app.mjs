@@ -10,6 +10,76 @@ const client =
 const folderMime = "application/vnd.google-apps.folder",
   root = "https://www.googleapis.com/drive/v3/";
 
+const HERO_MODES = {
+  welcome: {
+    img: "/chars/welcome.webp",
+    badge: "Interactive",
+    speech: "Hi! Tap a mode below or launch the live Drive demo.",
+    used: "28.4 GB",
+    cap: "of 45 GB used",
+  },
+  analyst: {
+    img: "/chars/analyst.webp",
+    badge: "Space Scan",
+    speech: "I spot MD5 duplicates & giant files across every connected Drive!",
+    used: "3.2 GB",
+    cap: "reclaimable waste",
+  },
+  captain: {
+    img: "/chars/captain.webp",
+    badge: "Vault Guard",
+    speech: "Captain reporting! AES-256-GCM keeps .mcl files locked on-device.",
+    used: "600k",
+    cap: "PBKDF2 rounds",
+  },
+  uploader: {
+    img: "/chars/uploader.webp",
+    badge: "Fast Upload",
+    speech: "Drag, encrypt, and beam files straight to Google Drive!",
+    used: "0 B",
+    cap: "stored on our server",
+  },
+};
+
+const CREW_INFO = {
+  welcome: {
+    img: "/chars/welcome.webp",
+    title: "Greeter · Multi-Drive Onboarding",
+    desc: "Connects Personal, Work, and Family Google accounts into one unified search view—with zero password sharing.",
+    cmd: "reset",
+  },
+  analyst: {
+    img: "/chars/analyst.webp",
+    title: "Analyst · Duplicates & Space Audit",
+    desc: "Compares MD5 checksums across accounts and ranks your largest files so you can reclaim quota in seconds.",
+    cmd: "duplicates",
+  },
+  captain: {
+    img: "/chars/captain.webp",
+    title: "Captain · Vault Security Lead",
+    desc: "Locks private uploads into .mcl files using PBKDF2-SHA256 (600,000 iterations) and AES-256-GCM before upload.",
+    cmd: "vault",
+  },
+  uploader: {
+    img: "/chars/uploader.webp",
+    title: "Booster · Encrypted .mcl Uploads",
+    desc: "Handles batch drag-and-drop uploads directly from your browser to Google Drive with live progress.",
+    cmd: "largest",
+  },
+  loading: {
+    img: "/chars/loading.webp",
+    title: "Syncer · Live PBKDF2 & Drive Sync",
+    desc: "Tracks pagination, background key derivation, and Drive folder updates without blocking your workspace.",
+    cmd: "photos",
+  },
+  trouble: {
+    img: "/chars/trouble.webp",
+    title: "Guardian · Session & Error Alerts",
+    desc: "Watches for expired OAuth tokens or wrong vault passwords and guides you with one-click recovery.",
+    cmd: "audit",
+  },
+};
+
 let accounts = [],
   selected = null,
   trail = [],
@@ -34,10 +104,40 @@ function btn(label, fn, cls = "") {
   return b;
 }
 
-function notice(msg) {
+function popImage(imgEl, src) {
+  if (!imgEl) return;
+  if (imgEl.getAttribute("src") !== src) {
+    imgEl.setAttribute("src", src);
+  }
+  imgEl.classList.remove("is-popping");
+  void imgEl.offsetWidth;
+  imgEl.classList.add("is-popping");
+}
+
+function setCopilotState(charKey, title, message) {
+  const map = {
+    captain: "/chars/captain.webp",
+    analyst: "/chars/analyst.webp",
+    uploader: "/chars/uploader.webp",
+    loading: "/chars/loading.webp",
+    trouble: "/chars/trouble.webp",
+    peace: "/chars/peace.webp",
+    welcome: "/chars/welcome.webp",
+  };
+  if ($("ws-mascot")) popImage($("ws-mascot"), map[charKey] || map.captain);
+  if ($("copilot-status-title") && title)
+    $("copilot-status-title").textContent = title;
+  if ($("copilot-message") && message)
+    $("copilot-message").textContent = message;
+}
+
+function notice(msg, isError = false) {
   clearTimeout(timer);
   $("toast").textContent = msg;
   $("toast").hidden = false;
+  if (isError && mode) {
+    setCopilotState("trouble", "Guardian Alert", msg);
+  }
   timer = setTimeout(() => {
     $("toast").hidden = true;
   }, 5500);
@@ -48,6 +148,7 @@ function setBusy(text = "") {
     busyCount++;
     $("busy-text").textContent = text;
     $("busy-bar").hidden = false;
+    setCopilotState("loading", "Syncer Working…", text);
   } else {
     busyCount = Math.max(0, busyCount - 1);
     if (busyCount === 0) $("busy-bar").hidden = true;
@@ -63,11 +164,72 @@ async function run(fn, triggerEl) {
       e.name === "OperationError"
         ? "Wrong password or damaged vault file."
         : e.message || "Something went wrong.",
+      true,
     );
   } finally {
     if (triggerEl) triggerEl.disabled = false;
   }
 }
+
+// Hero interactive stage & 3D parallax
+const heroKeys = Object.keys(HERO_MODES);
+let heroIdx = 0;
+
+function setHeroMode(key) {
+  const cfg = HERO_MODES[key] || HERO_MODES.welcome;
+  heroIdx = Math.max(0, heroKeys.indexOf(key));
+  popImage($("hero-mascot"), cfg.img);
+  $("stage-badge").textContent = cfg.badge;
+  $("hero-speech").textContent = cfg.speech;
+  $("preview-used").textContent = cfg.used;
+  $("preview-cap").textContent = cfg.cap;
+  document.querySelectorAll("[data-hero-mode]").forEach((b) => {
+    b.classList.toggle("is-active", b.dataset.heroMode === key);
+  });
+}
+
+document.querySelectorAll("[data-hero-mode]").forEach((b) => {
+  b.addEventListener("click", () => setHeroMode(b.dataset.heroMode));
+});
+
+$("mascot-arena")?.addEventListener("click", () => {
+  heroIdx = (heroIdx + 1) % heroKeys.length;
+  setHeroMode(heroKeys[heroIdx]);
+});
+
+const stageEl = $("preview");
+stageEl?.addEventListener("pointermove", (e) => {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const r = stageEl.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width - 0.5;
+  const y = (e.clientY - r.top) / r.height - 0.5;
+  stageEl.style.transform = `perspective(900px) rotateY(${(x * 5).toFixed(2)}deg) rotateX(${(-y * 5).toFixed(2)}deg)`;
+});
+stageEl?.addEventListener("pointerleave", () => {
+  stageEl.style.transform = "";
+});
+
+// Crew showcase interactive switcher
+let pendingDemoCmd = "";
+function selectCrew(key) {
+  const info = CREW_INFO[key] || CREW_INFO.welcome;
+  document.querySelectorAll("[data-crew]").forEach((card) => {
+    card.classList.toggle("is-selected", card.dataset.crew === key);
+  });
+  popImage($("spotlight-img"), info.img);
+  $("spotlight-name").textContent = info.title;
+  $("spotlight-desc").textContent = info.desc;
+  pendingDemoCmd = info.cmd;
+}
+
+document.querySelectorAll("[data-crew]").forEach((card) => {
+  card.addEventListener("click", () => selectCrew(card.dataset.crew));
+});
+
+$("crew-try-btn")?.addEventListener("click", () => {
+  $("explore").click();
+  if (pendingDemoCmd) runCopilotCommand(pendingDemoCmd);
+});
 
 // Render landing storage preview list
 demo.forEach((name, i) => {
@@ -343,7 +505,7 @@ $("local").onclick = () =>
 $("privacy").onclick = () =>
   dialog({
     title: "Privacy",
-    text: "This site uses Google Drive access to list, search, download, upload, organize, rename, and trash files you choose. File content and account details travel directly between your browser and Google.\n\nOAuth access tokens and file lists are held strictly in tab memory until you disconnect, close the workspace, or reload. Cloudflare serves static assets and may process standard network logs. We do not sell your data or run ads. Vault passwords stay on your device.",
+    text: "This site uses Google Drive access to list, search, download, upload, organize, rename, and trash files you choose. File content and account details travel directly between your browser and Google.\n\nOAuth access tokens and file lists are held strictly in tab memory until you disconnect, close the workspace, or reload. Read our full Privacy Policy at /privacy.html and Terms at /terms.html.",
   });
 
 $("help").onclick = () =>
@@ -426,7 +588,10 @@ async function connect(loginHint = "") {
     return;
   }
   if (!(await ensureGsiReady())) {
-    notice("Google sign-in unavailable. Allow accounts.google.com and retry.");
+    notice(
+      "Google sign-in unavailable. Allow accounts.google.com and retry.",
+      true,
+    );
     return;
   }
   authPending = true;
@@ -444,7 +609,7 @@ async function connect(loginHint = "") {
             : err?.type === "popup_closed"
               ? "Sign-in window was closed before completing."
               : "Sign-in closed or blocked. Allow pop-ups and retry.";
-        notice(msg);
+        notice(msg, true);
       },
       callback: (r) => {
         authPending = false;
@@ -469,6 +634,11 @@ async function connect(loginHint = "") {
             accounts.push(a);
             mode = "drive";
             choose(a);
+            setCopilotState(
+              "peace",
+              "Connected!",
+              `Synced ${a.email}. Ask me to sort largest files or check duplicates.`,
+            );
             notice("Connected " + a.email);
           } finally {
             setBusy("");
@@ -530,9 +700,7 @@ $("explore").onclick = () => {
         local: new File(
           ["sample image data"],
           i === 0 ? "Sunset_Beach.jpg" : "Team_Photo.jpg",
-          {
-            type: "image/jpeg",
-          },
+          { type: "image/jpeg" },
         ),
         modifiedTime: new Date(now - 86400e3 * 5).toISOString(),
       },
@@ -546,6 +714,11 @@ $("explore").onclick = () => {
     };
   });
   choose(null);
+  setCopilotState(
+    "captain",
+    "Demo Workspace Ready",
+    "Try asking for 'duplicates', 'largest files', or click Run Space Audit!",
+  );
 };
 
 function choose(a) {
@@ -589,12 +762,201 @@ $("leave").onclick = () => {
 };
 
 $("search").oninput = render;
-$("view").onchange = render;
+$("view").onchange = () => {
+  const v = $("view").value;
+  if (v === "Duplicates") {
+    setCopilotState(
+      "analyst",
+      "Duplicate Detective",
+      "Grouping identical MD5 checksums across loaded files.",
+    );
+  } else if (v === "Vault") {
+    setCopilotState(
+      "captain",
+      "Vault Guard",
+      "Showing client-side AES-256-GCM encrypted .mcl files.",
+    );
+  } else if (v === "Trash") {
+    setCopilotState(
+      "trouble",
+      "Trash Inspector",
+      "Restore files or Delete forever to reclaim Drive storage.",
+    );
+  } else {
+    setCopilotState(
+      "captain",
+      "Cloud Copilot Ready",
+      "Ask me to sort largest files, spot duplicates, or open your vault.",
+    );
+  }
+  render();
+};
 $("sort").onchange = render;
 $("back").onclick = () => {
   trail.pop();
   render();
 };
+
+// Workspace On-Device AI Copilot command parser
+function runSpaceAudit() {
+  const rows = scope().flatMap((a) => a.files);
+  const md5Counts = new Map();
+  let totalBytes = 0,
+    dupWasted = 0,
+    trashBytes = 0,
+    vaultCount = 0,
+    bigCount = 0;
+
+  for (const f of rows) {
+    const sz = Number(f.size || 0);
+    if (f.trashed) {
+      trashBytes += sz;
+      continue;
+    }
+    totalBytes += sz;
+    if (f.name.endsWith(".mcl")) vaultCount++;
+    if (sz >= 5_000_000) bigCount++;
+    if (f.md5Checksum) {
+      const list = md5Counts.get(f.md5Checksum) || [];
+      list.push(sz);
+      md5Counts.set(f.md5Checksum, list);
+    }
+  }
+  for (const list of md5Counts.values()) {
+    if (list.length > 1) dupWasted += list[0] * (list.length - 1);
+  }
+  const msg = `Audit complete: ${rows.length} items scanned (${fmt(totalBytes) || "0 KB"} active). Found ${fmt(dupWasted) || "0 KB"} duplicate waste, ${bigCount} big files (>5 MB), ${vaultCount} encrypted .mcl files, and ${fmt(trashBytes) || "0 KB"} in Trash.`;
+  setCopilotState("analyst", "Space Audit Complete", msg);
+}
+
+function runCopilotCommand(rawInput) {
+  const q = String(rawInput || "")
+    .trim()
+    .toLowerCase();
+  if (!q) return;
+  if (q.includes("audit") || q.includes("scan") || q.includes("report")) {
+    runSpaceAudit();
+    return;
+  }
+  if (q.includes("dup") || q.includes("same") || q.includes("copy")) {
+    $("view").value = "Duplicates";
+    $("search").value = "";
+    setCopilotState(
+      "analyst",
+      "Duplicate Detective",
+      "Switched to Duplicates view sorted by reclaimable space.",
+    );
+    render();
+    return;
+  }
+  if (
+    q.includes("large") ||
+    q.includes("big") ||
+    q.includes("size") ||
+    q.includes("heavy") ||
+    q.includes("bade")
+  ) {
+    $("view").value = "All files";
+    $("sort").value = "size-desc";
+    $("search").value = "";
+    setCopilotState(
+      "analyst",
+      "Largest Files First",
+      "Sorted your loaded files from largest to smallest.",
+    );
+    render();
+    return;
+  }
+  if (
+    q.includes("vault") ||
+    q.includes("encrypt") ||
+    q.includes("mcl") ||
+    q.includes("lock")
+  ) {
+    $("view").value = "Vault";
+    $("search").value = "";
+    setCopilotState(
+      "captain",
+      "Vault Guard",
+      "Filtered to encrypted .mcl vault files.",
+    );
+    render();
+    return;
+  }
+  if (q.includes("photo") || q.includes("image") || q.includes("pic")) {
+    $("view").value = "Photos";
+    $("search").value = "";
+    setCopilotState(
+      "peace",
+      "Photos Filter",
+      "Showing image files across accounts.",
+    );
+    render();
+    return;
+  }
+  if (q.includes("video") || q.includes("movie")) {
+    $("view").value = "Videos";
+    $("search").value = "";
+    setCopilotState(
+      "peace",
+      "Videos Filter",
+      "Showing video files across accounts.",
+    );
+    render();
+    return;
+  }
+  if (q.includes("trash") || q.includes("delete")) {
+    $("view").value = "Trash";
+    $("search").value = "";
+    setCopilotState(
+      "trouble",
+      "Trash View",
+      "Showing items currently in Trash.",
+    );
+    render();
+    return;
+  }
+  if (q.includes("export") || q.includes("csv")) {
+    $("export").click();
+    return;
+  }
+  if (q.includes("reset") || q.includes("all") || q.includes("clear")) {
+    $("view").value = "All files";
+    $("sort").value = "modified-desc";
+    $("search").value = "";
+    trail = [];
+    setCopilotState(
+      "captain",
+      "All Files Restored",
+      "Cleared filters and sorted by newest first.",
+    );
+    render();
+    return;
+  }
+
+  $("view").value = "All files";
+  $("search").value = rawInput.trim();
+  setCopilotState(
+    "analyst",
+    "Smart Search",
+    `Filtered files matching "${rawInput.trim()}".`,
+  );
+  render();
+}
+
+$("ai-form")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  runCopilotCommand($("ai-prompt").value);
+});
+
+document.querySelectorAll("[data-cmd]").forEach((chip) => {
+  chip.addEventListener("click", () => {
+    $("ai-prompt").value = "";
+    runCopilotCommand(chip.dataset.cmd);
+  });
+});
+
+$("run-audit")?.addEventListener("click", runSpaceAudit);
 
 $("more").onclick = () =>
   run(async () => {
@@ -602,6 +964,11 @@ $("more").onclick = () =>
     try {
       for (const a of scope()) if (a.next) await load(a);
       render();
+      setCopilotState(
+        "peace",
+        "Loaded More Files",
+        "Finished fetching the next batch.",
+      );
     } finally {
       setBusy("");
     }
@@ -621,6 +988,11 @@ $("reload").onclick = () =>
     try {
       for (const a of scope()) if (a.token) await refresh(a, false);
       render();
+      setCopilotState(
+        "peace",
+        "Drive Synced",
+        "Your file list and quota are up to date.",
+      );
       notice("Refreshed.");
     } finally {
       setBusy("");
@@ -827,12 +1199,25 @@ function renderFileRow(a, f) {
                 kind: "unlock",
                 submitLabel: "Decrypt & save",
               },
-              async ({ pass }) => save(await unlock(await download(), pass)),
+              async ({ pass }) => {
+                const unlocked = await unlock(await download(), pass);
+                save(unlocked);
+                setCopilotState(
+                  "peace",
+                  "Unlocked!",
+                  `Decrypted ${unlocked.name} safely on-device.`,
+                );
+              },
             );
           } else {
             setBusy(`Downloading ${f.name}…`);
             try {
               save(await download());
+              setCopilotState(
+                "peace",
+                "Downloaded",
+                `Saved ${f.name} to your device.`,
+              );
             } finally {
               setBusy("");
             }
@@ -983,7 +1368,6 @@ function render() {
     }),
   );
 
-  // Selected account action bar (reconnect / disconnect)
   if (selected && mode === "drive") {
     $("account-bar").hidden = false;
     const expired = isExpired(selected);
@@ -1005,7 +1389,6 @@ function render() {
     $("account-bar").hidden = true;
   }
 
-  // Breadcrumbs & location
   const parent = trail.at(-1);
   $("back").hidden = !parent;
   if (parent) {
@@ -1045,7 +1428,6 @@ function render() {
 
   const { matched, counts, allScopeRows } = getFilteredRows();
 
-  // Category breakdown chips
   let activeCount = 0,
     photoCount = 0,
     videoCount = 0,
@@ -1171,6 +1553,11 @@ $("export").onclick = () => {
     { type: "text/csv;charset=utf-8" },
   );
   save(file);
+  setCopilotState(
+    "peace",
+    "Exported CSV",
+    `Saved ${matched.length} file records to CSV.`,
+  );
   notice(`Exported ${matched.length} rows to CSV.`);
 };
 
@@ -1293,6 +1680,11 @@ $("upload").onclick = () => {
         await put(a, f.name, f, destination || null);
       }
       await refresh(a, false);
+      setCopilotState(
+        "uploader",
+        "Upload Complete!",
+        `Uploaded ${files.length} ${files.length === 1 ? "file" : "files"}${encrypt ? " (AES-256-GCM encrypted)" : ""}.`,
+      );
       notice(
         `Uploaded ${files.length} ${files.length === 1 ? "file" : "files"}.`,
       );

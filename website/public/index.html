@@ -4,11 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>
-      MyCloudList — Unified Google Drive Workspace &amp; Zero-Knowledge Vault
+      MyCloudList — Animated AI Google Drive Workspace &amp; Zero-Knowledge
+      Vault
     </title>
     <meta
       name="description"
-      content="Search files across multiple Google Drive accounts in one place, find duplicates, spot what uses storage, and encrypt private uploads client-side with AES-256-GCM."
+      content="Interactive AI Google Drive workspace with animated cloud companions. Search across multiple Google Drive accounts, find duplicates, analyze storage, and encrypt uploads client-side with AES-256-GCM."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#1e56b8" />
@@ -19,11 +20,11 @@
     <meta property="og:site_name" content="MyCloudList" />
     <meta
       property="og:title"
-      content="MyCloudList — Unified Google Drive Workspace &amp; Zero-Knowledge Vault"
+      content="MyCloudList — Animated AI Google Drive Workspace &amp; Zero-Knowledge Vault"
     />
     <meta
       property="og:description"
-      content="Search across multiple Google Drive accounts, analyze storage and duplicates, and encrypt uploads on your device with AES-256-GCM before they reach Google."
+      content="Search across multiple Google Drive accounts, spot duplicates with our AI Cloud Copilot, and encrypt uploads on your device with AES-256-GCM."
     />
     <meta property="og:url" content="https://mycloudlist.com/" />
     <meta property="og:image" content="https://mycloudlist.com/og-image.jpg" />
@@ -38,11 +39,11 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
-      content="MyCloudList — Unified Google Drive Workspace &amp; Zero-Knowledge Vault"
+      content="MyCloudList — Animated AI Google Drive Workspace &amp; Zero-Knowledge Vault"
     />
     <meta
       name="twitter:description"
-      content="Search across Google Drives, find duplicates, and encrypt uploads client-side with AES-256-GCM."
+      content="Search across Google Drives, run instant space audits, and encrypt uploads client-side with AES-256-GCM."
     />
     <meta name="twitter:image" content="https://mycloudlist.com/og-image.jpg" />
 
@@ -53,6 +54,12 @@
     <link rel="manifest" href="/site.webmanifest" />
 
     <link rel="preload" as="image" href="/sky.webp" type="image/webp" />
+    <link
+      rel="preload"
+      as="image"
+      href="/chars/welcome.webp"
+      type="image/webp"
+    />
     <link rel="stylesheet" href="/style.css" />
 
     <script type="application/ld+json">
@@ -70,9 +77,10 @@
               "price": "0",
               "priceCurrency": "USD"
             },
-            "description": "Unified multi-account Google Drive file manager with storage analytics, MD5 duplicate detection, CSV export, and client-side AES-256-GCM encryption.",
+            "description": "Interactive AI Google Drive manager with animated mascot companions, storage analytics, MD5 duplicate detection, CSV export, and client-side AES-256-GCM encryption.",
             "featureList": [
               "Multi-account Google Drive search and browsing",
+              "On-device Smart Cloud Copilot command bar and space audit",
               "Storage quota overview and file sorting by size",
               "MD5 duplicate file detection and cleanup",
               "Client-side AES-256-GCM + PBKDF2-SHA256 (.mcl) file vault",
@@ -117,6 +125,12 @@
     <script type="module" src="/app.mjs"></script>
   </head>
   <body>
+    <div class="sky-atmosphere" aria-hidden="true">
+      <span class="orb orb-1"></span>
+      <span class="orb orb-2"></span>
+      <span class="orb orb-3"></span>
+    </div>
+
     <header>
       <a href="/" class="brand">
         <svg width="40" height="36" viewBox="0 0 48 40" aria-hidden="true">
@@ -135,6 +149,7 @@
         <span>MyCloudList</span>
       </a>
       <nav aria-label="Primary navigation">
+        <a href="#crew" class="nav-link">Cloud Crew</a>
         <a href="#features" class="nav-link">Features</a>
         <a href="#security" class="nav-link">Security</a>
         <a href="#faq" class="nav-link">FAQ</a>
@@ -148,30 +163,21 @@
         <section id="welcome" aria-labelledby="hero-title">
           <div class="intro">
             <span class="tag">
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="4" />
-                <path
-                  d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"
-                />
-              </svg>
-              GOOGLE DRIVE WORKSPACE
+              <span class="pulse-dot" aria-hidden="true"></span>
+              AI-POWERED GOOGLE DRIVE WORKSPACE
             </span>
-            <h1 id="hero-title">All your Drives.<br />One clear view.</h1>
+            <h1 id="hero-title">
+              All your Drives.<br /><span class="gradient-text"
+                >Alive &amp; organized.</span
+              >
+            </h1>
             <p>
-              Search files across Google accounts, spot duplicates and large
-              files fast, and encrypt private uploads on your device before they
-              leave your browser.
+              Meet your on-device Cloud Copilot. Search across Google Drive
+              accounts with natural commands, catch duplicates instantly, and
+              lock private files with AES-256-GCM before upload.
             </p>
             <div class="row hero-actions">
-              <button type="button" class="primary" id="login">
+              <button type="button" class="primary glow-cta" id="login">
                 <svg
                   width="20"
                   height="20"
@@ -216,24 +222,66 @@
               </button>
             </div>
             <ul class="trust-pills" aria-label="Privacy highlights">
-              <li>Direct browser-to-Google API</li>
-              <li>AES-256-GCM client-side vault</li>
-              <li>Zero server file storage</li>
+              <li>On-device AI Copilot</li>
+              <li>Direct Google Drive API</li>
+              <li>AES-256-GCM .mcl Vault</li>
             </ul>
           </div>
 
-          <article class="panel" id="preview">
+          <article class="panel copilot-stage" id="preview">
             <div class="between">
-              <strong>Storage overview</strong>
-              <small>Preview</small>
+              <strong id="stage-title">Cloud Copilot · Live</strong>
+              <small id="stage-badge">Interactive</small>
             </div>
-            <div class="gauge" aria-hidden="true">
-              <div class="gauge-inner">
-                <b>28.4 GB</b>
-                <span>of 45 GB used</span>
+
+            <div class="mascot-arena" id="mascot-arena">
+              <div class="mascot-ring" aria-hidden="true"></div>
+              <img
+                id="hero-mascot"
+                src="/chars/welcome.webp"
+                alt="Phozi Cloud Copilot character"
+                width="176"
+                height="170"
+                class="mascot-img anim-float"
+              />
+              <div class="speech-bubble" id="hero-speech" aria-live="polite">
+                Hi! Tap a mode below or launch the live Drive demo.
               </div>
             </div>
-            <div id="samples"></div>
+
+            <div
+              class="hero-mode-pills"
+              role="group"
+              aria-label="Preview assistant modes"
+            >
+              <button
+                type="button"
+                class="mode-chip is-active"
+                data-hero-mode="welcome"
+              >
+                Welcome
+              </button>
+              <button type="button" class="mode-chip" data-hero-mode="analyst">
+                Space Scan
+              </button>
+              <button type="button" class="mode-chip" data-hero-mode="captain">
+                Vault Guard
+              </button>
+              <button type="button" class="mode-chip" data-hero-mode="uploader">
+                Fast Upload
+              </button>
+            </div>
+
+            <div class="preview-compact">
+              <div class="gauge" aria-hidden="true">
+                <div class="gauge-inner">
+                  <b id="preview-used">28.4 GB</b>
+                  <span id="preview-cap">of 45 GB used</span>
+                </div>
+              </div>
+              <div id="samples"></div>
+            </div>
+
             <button type="button" id="explore">
               <span>Explore interactive demo</span>
               <svg
@@ -254,8 +302,119 @@
         </section>
 
         <section
+          id="crew"
+          class="landing-section reveal"
+          aria-labelledby="crew-heading"
+        >
+          <div class="section-head">
+            <span class="section-kicker">MEET YOUR CLOUD CREW</span>
+            <h2 id="crew-heading">
+              Mobile-app mascots now animate your web workspace
+            </h2>
+            <p>
+              Click or hover any character to preview how your on-device AI
+              companions react as you search, encrypt, upload, and clean up
+              Google Drive.
+            </p>
+          </div>
+          <div class="crew-grid" id="crew-grid">
+            <button
+              type="button"
+              class="panel crew-card is-selected"
+              data-crew="welcome"
+            >
+              <img
+                src="/chars/welcome.webp"
+                alt="Welcome Cloud mascot"
+                width="110"
+                height="106"
+                loading="lazy"
+              />
+              <b>Greeter</b>
+              <small>Multi-Drive Onboarding</small>
+            </button>
+            <button type="button" class="panel crew-card" data-crew="analyst">
+              <img
+                src="/chars/analyst.webp"
+                alt="Cloud Analyst mascot with chart tablet"
+                width="100"
+                height="110"
+                loading="lazy"
+              />
+              <b>Analyst</b>
+              <small>Duplicates &amp; Space Audit</small>
+            </button>
+            <button type="button" class="panel crew-card" data-crew="captain">
+              <img
+                src="/chars/captain.webp"
+                alt="Captain Cloud mascot saluting"
+                width="96"
+                height="110"
+                loading="lazy"
+              />
+              <b>Captain</b>
+              <small>Vault Security Lead</small>
+            </button>
+            <button type="button" class="panel crew-card" data-crew="uploader">
+              <img
+                src="/chars/uploader.webp"
+                alt="Cloud Uploader mascot"
+                width="96"
+                height="110"
+                loading="lazy"
+              />
+              <b>Booster</b>
+              <small>Encrypted .mcl Uploads</small>
+            </button>
+            <button type="button" class="panel crew-card" data-crew="loading">
+              <img
+                src="/chars/loading.webp"
+                alt="Watchful Cloud mascot"
+                width="68"
+                height="110"
+                loading="lazy"
+              />
+              <b>Syncer</b>
+              <small>Live PBKDF2 &amp; Drive Sync</small>
+            </button>
+            <button type="button" class="panel crew-card" data-crew="trouble">
+              <img
+                src="/chars/trouble.webp"
+                alt="Alert Cloud mascot"
+                width="112"
+                height="104"
+                loading="lazy"
+              />
+              <b>Guardian</b>
+              <small>Session &amp; Error Alerts</small>
+            </button>
+          </div>
+          <div class="panel crew-spotlight" id="crew-spotlight">
+            <img
+              id="spotlight-img"
+              src="/chars/welcome.webp"
+              alt="Selected Cloud Crew character"
+              width="92"
+              height="92"
+            />
+            <div>
+              <strong id="spotlight-name"
+                >Greeter · Multi-Drive Onboarding</strong
+              >
+              <p id="spotlight-desc">
+                Connects Personal, Work, and Family Google accounts into a
+                single unified search view—with zero password sharing.
+              </p>
+            </div>
+            <button type="button" class="blue" id="crew-try-btn">
+              Try in Demo
+            </button>
+          </div>
+        </section>
+
+        <section
           id="features"
-          class="landing-section"
+          class="landing-section reveal"
           aria-labelledby="features-heading"
         >
           <div class="section-head">
@@ -286,10 +445,11 @@
                   <path d="m21 21-4.3-4.3" />
                 </svg>
               </div>
-              <h3>Unified Cross-Account Search</h3>
+              <h3>On-Device AI Copilot</h3>
               <p>
-                Connect multiple Google accounts in one workspace and filter by
-                file type, folder, or name without signing in and out.
+                Ask in plain words like <em>"find duplicates"</em> or
+                <em>"largest files"</em> to filter, sort, and audit storage
+                without sending file data to external AI servers.
               </p>
             </article>
 
@@ -372,7 +532,7 @@
 
         <section
           id="security"
-          class="landing-section"
+          class="landing-section reveal"
           aria-labelledby="security-heading"
         >
           <div class="panel security-banner">
@@ -422,7 +582,11 @@
           </div>
         </section>
 
-        <section id="faq" class="landing-section" aria-labelledby="faq-heading">
+        <section
+          id="faq"
+          class="landing-section reveal"
+          aria-labelledby="faq-heading"
+        >
           <div class="section-head">
             <span class="section-kicker">QUESTIONS &amp; ANSWERS</span>
             <h2 id="faq-heading">Frequently asked questions</h2>
@@ -499,6 +663,56 @@
           <div class="row compact-row">
             <button type="button" id="add-account">+ Add account</button>
             <button type="button" id="leave">Close workspace</button>
+          </div>
+        </div>
+
+        <div class="copilot-bar" id="copilot-bar">
+          <div class="copilot-avatar-wrap">
+            <img
+              id="ws-mascot"
+              src="/chars/captain.webp"
+              alt="Cloud Copilot status character"
+              width="66"
+              height="66"
+              class="ws-mascot anim-float-sm"
+            />
+          </div>
+          <div class="copilot-main">
+            <div class="between">
+              <strong id="copilot-status-title">Cloud Copilot Ready</strong>
+              <button type="button" id="run-audit" class="audit-btn">
+                Run Space Audit
+              </button>
+            </div>
+            <p id="copilot-message" class="copilot-msg" aria-live="polite">
+              Ask me to sort largest files, spot duplicates, or open your vault.
+            </p>
+            <form id="ai-form" class="ai-prompt-row">
+              <input
+                id="ai-prompt"
+                type="text"
+                placeholder='Try: "find duplicates", "largest files", "vault", "photos"...'
+                aria-label="Ask Cloud Copilot"
+              />
+              <button type="submit" class="blue" id="ai-go">Ask</button>
+            </form>
+            <div class="ai-quick-chips">
+              <button type="button" class="quick-chip" data-cmd="largest">
+                Largest files
+              </button>
+              <button type="button" class="quick-chip" data-cmd="duplicates">
+                Find duplicates
+              </button>
+              <button type="button" class="quick-chip" data-cmd="vault">
+                Encrypted .mcl
+              </button>
+              <button type="button" class="quick-chip" data-cmd="photos">
+                Photos
+              </button>
+              <button type="button" class="quick-chip" data-cmd="reset">
+                Show all
+              </button>
+            </div>
           </div>
         </div>
 

@@ -117,9 +117,41 @@ try {
 
   await p.screenshot({ path: "build/cloud.png", fullPage: true });
 
-  // Test Explore demo + encryption + decryption + workspace actions
+  // Verify interactive animated hero mascot & crew showcase
+  const brokenImgs = await p.evaluate(() =>
+    [...document.querySelectorAll("img")]
+      .filter((img) => !img.complete || img.naturalWidth === 0)
+      .map((img) => img.getAttribute("src")),
+  );
+  assert.deepEqual(
+    brokenImgs,
+    [],
+    "Broken images found: " + brokenImgs.join(", "),
+  );
+
+  await p.click('[data-hero-mode="analyst"]');
+  assert(
+    (await p.getAttribute("#hero-mascot", "src")).includes("analyst.webp"),
+  );
+  assert((await p.textContent("#hero-speech")).includes("duplicates"));
+
+  await p.click('[data-crew="captain"]');
+  assert((await p.textContent("#spotlight-name")).includes("Captain"));
+
+  // Test Explore demo + AI Copilot + encryption + decryption + workspace actions
   await p.click("#explore", { timeout: 5000 });
   await p.screenshot({ path: "build/cloud-workspace.png" });
+
+  // Test workspace AI Copilot commands & Space Audit
+  await p.fill("#ai-prompt", "find duplicates");
+  await p.click("#ai-go");
+  assert.equal(await p.inputValue("#view"), "Duplicates");
+  assert((await p.getAttribute("#ws-mascot", "src")).includes("analyst.webp"));
+  await p.click("#run-audit");
+  assert((await p.textContent("#copilot-message")).includes("Audit complete:"));
+  await p.click('[data-cmd="reset"]');
+  assert.equal(await p.inputValue("#view"), "All files");
+
   await p.click("#accounts button:nth-child(2)");
 
   // Test New folder modal
@@ -156,7 +188,7 @@ try {
   // Test Duplicates view
   await p.click("#accounts button:nth-child(1)");
   await p.selectOption("#view", "Duplicates");
-  await p.getByText("reclaimable").waitFor({ timeout: 5000 });
+  await p.locator(".dup-banner").waitFor({ timeout: 5000 });
 
   // Test Sort largest first & CSV export
   await p.selectOption("#view", "All files");

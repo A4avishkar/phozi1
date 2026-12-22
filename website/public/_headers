@@ -27,3 +27,6 @@
 
 /icon-512.png
   Cache-Control: public, max-age=2592000, immutable
+
+/chars/*
+  Cache-Control: public, max-age=2592000, immutable
