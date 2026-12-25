@@ -1,84 +1,11 @@
 import { unlock, seal } from "./vault.mjs";
 
-const $ = (id) => document.getElementById(id),
-  demo = ["Personal", "Work", "Family"],
-  usage = [10.5, 11.3, 6.6],
-  colors = ["#3987fe", "#8672ed", "#20b6b0"];
+const $ = (id) => document.getElementById(id);
 
 const client =
   "955738487841-3j97jreejjfl8jfg6tviqfek5dqcqftd.apps.googleusercontent.com";
 const folderMime = "application/vnd.google-apps.folder",
   root = "https://www.googleapis.com/drive/v3/";
-
-const HERO_MODES = {
-  welcome: {
-    img: "/chars/mascot-logo.webp",
-    badge: "Interactive",
-    speech: "Hi! Tap a mode below or launch the live Drive demo.",
-    used: "28.4 GB",
-    cap: "of 45 GB used",
-  },
-  analyst: {
-    img: "/chars/analyst.webp",
-    badge: "Space Scan",
-    speech: "I spot MD5 duplicates & giant files across every connected Drive!",
-    used: "3.2 GB",
-    cap: "reclaimable waste",
-  },
-  captain: {
-    img: "/chars/captain.webp",
-    badge: "Vault Guard",
-    speech: "Captain reporting! AES-256-GCM keeps .mcl files locked on-device.",
-    used: "600k",
-    cap: "PBKDF2 rounds",
-  },
-  uploader: {
-    img: "/chars/uploader.webp",
-    badge: "Fast Upload",
-    speech: "Drag, encrypt, and beam files straight to Google Drive!",
-    used: "0 B",
-    cap: "stored on our server",
-  },
-};
-
-const CREW_INFO = {
-  welcome: {
-    img: "/chars/mascot-logo.webp",
-    title: "Cloudy · Multi-Drive Onboarding",
-    desc: "Connects Personal, Work, and Family Google accounts into one unified search view—with zero password sharing.",
-    cmd: "reset",
-  },
-  analyst: {
-    img: "/chars/analyst.webp",
-    title: "Analyst · Duplicates & Space Audit",
-    desc: "Compares MD5 checksums across accounts and ranks your largest files so you can reclaim quota in seconds.",
-    cmd: "duplicates",
-  },
-  captain: {
-    img: "/chars/captain.webp",
-    title: "Captain · Vault Security Lead",
-    desc: "Locks private uploads into .mcl files using PBKDF2-SHA256 (600,000 iterations) and AES-256-GCM before upload.",
-    cmd: "vault",
-  },
-  uploader: {
-    img: "/chars/uploader.webp",
-    title: "Booster · Encrypted .mcl Uploads",
-    desc: "Handles batch drag-and-drop uploads directly from your browser to Google Drive with live progress.",
-    cmd: "largest",
-  },
-  loading: {
-    img: "/chars/loading.webp",
-    title: "Syncer · Live PBKDF2 & Drive Sync",
-    desc: "Tracks pagination, background key derivation, and Drive folder updates without blocking your workspace.",
-    cmd: "photos",
-  },
-  trouble: {
-    img: "/chars/trouble.webp",
-    title: "Guardian · Session & Error Alerts",
-    desc: "Watches for expired OAuth tokens or wrong vault passwords and guides you with one-click recovery.",
-    cmd: "audit",
-  },
-};
 
 let accounts = [],
   selected = null,
@@ -143,15 +70,24 @@ function notice(msg, isError = false) {
   }, 5500);
 }
 
+function updateProgress(text) {
+  $("busy-text").textContent = text;
+  setCopilotState("loading", "Working...", text);
+}
+
 function setBusy(text = "") {
   if (text) {
     busyCount++;
-    $("busy-text").textContent = text;
+    updateProgress(text);
     $("busy-bar").hidden = false;
-    setCopilotState("loading", "Syncer Working…", text);
   } else {
     busyCount = Math.max(0, busyCount - 1);
-    if (busyCount === 0) $("busy-bar").hidden = true;
+    if (busyCount === 0) {
+      $("busy-bar").hidden = true;
+      if ($("copilot-status-title").textContent === "Working...") {
+        setCopilotState("peace","Ready","Choose a file or run a storage audit.");
+      }
+    }
   }
 }
 
@@ -170,77 +106,6 @@ async function run(fn, triggerEl) {
     if (triggerEl) triggerEl.disabled = false;
   }
 }
-
-// Hero interactive stage & 3D parallax
-const heroKeys = Object.keys(HERO_MODES);
-let heroIdx = 0;
-
-function setHeroMode(key) {
-  const cfg = HERO_MODES[key] || HERO_MODES.welcome;
-  heroIdx = Math.max(0, heroKeys.indexOf(key));
-  popImage($("hero-mascot"), cfg.img);
-  $("stage-badge").textContent = cfg.badge;
-  $("hero-speech").textContent = cfg.speech;
-  $("preview-used").textContent = cfg.used;
-  $("preview-cap").textContent = cfg.cap;
-  document.querySelectorAll("[data-hero-mode]").forEach((b) => {
-    b.classList.toggle("is-active", b.dataset.heroMode === key);
-  });
-}
-
-document.querySelectorAll("[data-hero-mode]").forEach((b) => {
-  b.addEventListener("click", () => setHeroMode(b.dataset.heroMode));
-});
-
-$("mascot-arena")?.addEventListener("click", () => {
-  heroIdx = (heroIdx + 1) % heroKeys.length;
-  setHeroMode(heroKeys[heroIdx]);
-});
-
-const stageEl = $("preview");
-stageEl?.addEventListener("pointermove", (e) => {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const r = stageEl.getBoundingClientRect();
-  const x = (e.clientX - r.left) / r.width - 0.5;
-  const y = (e.clientY - r.top) / r.height - 0.5;
-  stageEl.style.transform = `perspective(900px) rotateY(${(x * 5).toFixed(2)}deg) rotateX(${(-y * 5).toFixed(2)}deg)`;
-});
-stageEl?.addEventListener("pointerleave", () => {
-  stageEl.style.transform = "";
-});
-
-// Crew showcase interactive switcher
-let pendingDemoCmd = "";
-function selectCrew(key) {
-  const info = CREW_INFO[key] || CREW_INFO.welcome;
-  document.querySelectorAll("[data-crew]").forEach((card) => {
-    card.classList.toggle("is-selected", card.dataset.crew === key);
-  });
-  popImage($("spotlight-img"), info.img);
-  $("spotlight-name").textContent = info.title;
-  $("spotlight-desc").textContent = info.desc;
-  pendingDemoCmd = info.cmd;
-}
-
-document.querySelectorAll("[data-crew]").forEach((card) => {
-  card.addEventListener("click", () => selectCrew(card.dataset.crew));
-});
-
-$("crew-try-btn")?.addEventListener("click", () => {
-  $("explore").click();
-  if (pendingDemoCmd) runCopilotCommand(pendingDemoCmd);
-});
-
-// Render landing storage preview list
-demo.forEach((name, i) => {
-  const row = el("div", "", "between"),
-    a = el("span", name),
-    dot = el("i", "", "dot");
-  dot.style.background = colors[i];
-  a.prepend(dot);
-  row.append(a, el("span", usage[i] + " / 15 GB"));
-  $("samples").append(row);
-});
 
 function save(file) {
   const a = el("a");
@@ -491,7 +356,7 @@ $("local").onclick = () =>
     async ({ files, pass }) => {
       let ok = 0;
       for (const f of files) {
-        setBusy(`Processing ${f.name}…`);
+        updateProgress(`Processing ${f.name}…`);
         const out = await (f.name.endsWith(".mcl")
           ? unlock(f, pass)
           : seal(f, pass));
@@ -664,66 +529,6 @@ $("login").onclick =
   $("add-account").onclick =
     () => run(() => connect());
 
-$("explore").onclick = () => {
-  mode = "demo";
-  const now = Date.now();
-  accounts = demo.map((email, i) => {
-    const folderId = "demo-folder-" + i;
-    const files = [
-      {
-        id: folderId,
-        name: email + " Docs",
-        mimeType: folderMime,
-        modifiedTime: new Date(now - 3600e3 * (i + 1)).toISOString(),
-      },
-      ...["Travel notes", "Project outline", "Recipes"].map((n, j) => {
-        const f = new File(
-          ["MyCloudList sample • " + email + " " + n],
-          n + ".txt",
-          { type: "text/plain" },
-        );
-        return {
-          id: crypto.randomUUID(),
-          name: f.name,
-          size: f.size,
-          local: f,
-          parents: j === 1 ? [folderId] : undefined,
-          md5Checksum:
-            n === "Recipes" ? "shared-recipes-md5" : "md5-" + i + "-" + j,
-          mimeType: "text/plain",
-          modifiedTime: new Date(now - 86400e3 * (j + 1)).toISOString(),
-        };
-      }),
-      {
-        id: crypto.randomUUID(),
-        name: i === 0 ? "Sunset_Beach.jpg" : "Team_Photo.jpg",
-        size: (i + 2) * 2_400_000,
-        mimeType: "image/jpeg",
-        md5Checksum: "photo-" + i,
-        local: new File(
-          ["sample image data"],
-          i === 0 ? "Sunset_Beach.jpg" : "Team_Photo.jpg",
-          { type: "image/jpeg" },
-        ),
-        modifiedTime: new Date(now - 86400e3 * 5).toISOString(),
-      },
-    ];
-    return {
-      email,
-      used: usage[i] * 1e9,
-      capacity: 15e9,
-      storage: usage[i] + " / 15 GB",
-      files,
-    };
-  });
-  choose(null);
-  setCopilotState(
-    "captain",
-    "Demo Workspace Ready",
-    "Try asking for 'duplicates', 'largest files', or click Run Space Audit!",
-  );
-};
-
 function choose(a) {
   selected = a;
   trail = [];
@@ -733,13 +538,6 @@ function choose(a) {
 }
 
 function disconnectAccount(a) {
-  if (a.token && window.google?.accounts?.oauth2?.revoke) {
-    try {
-      google.accounts.oauth2.revoke(a.token, () => {});
-    } catch {
-      // Ignore revoke errors on already-expired tokens
-    }
-  }
   a.token = null;
   accounts = accounts.filter((x) => x !== a);
   if (!accounts.length) {
@@ -1182,7 +980,6 @@ function renderFileRow(a, f) {
       actions.append(
         btn(isVault ? "Decrypt" : "Download", async () => {
           const download = async () =>
-            f.local ||
             new File(
               [
                 await api(
@@ -1312,9 +1109,6 @@ function renderFileRow(a, f) {
                 await api(a, "files/" + encodeURIComponent(f.id), {
                   method: "DELETE",
                 });
-              } else if (f.size) {
-                a.used = Math.max(0, a.used - Number(f.size));
-                setQuota(a, { usage: a.used, limit: a.capacity });
               }
               a.files = a.files.filter((x) => x !== f);
               render();
@@ -1385,12 +1179,9 @@ function render() {
   }
 
   $("title").textContent =
-    mode === "demo" ? "Demo · Changes stay in this tab" : selected ? "Welcome, " + selected.name.split(" ")[0] : "Your dashboard";
+    selected ? "Welcome, " + selected.name.split(" ")[0] : "Your dashboard";
   $("workspace-sub").textContent =
-    mode === "demo"
-      ? "Interactive sandbox with local sample files"
-      : `${accounts.length} connected ${accounts.length === 1 ? "Google account" : "Google accounts"} · In-memory session`;
-  $("add-account").hidden = mode === "demo";
+    `${accounts.length} connected Google account${accounts.length === 1 ? "" : "s"} in this tab`;
 
   const used = scope().reduce((n, a) => n + a.used, 0);
   const capacity = scope().every((a) => a.capacity)
@@ -1607,21 +1398,6 @@ async function put(a, name, file, destination = trail.at(-1)?.id) {
     ...(destination ? { parents: [destination] } : {}),
     ...(!file ? { mimeType: folderMime } : {}),
   };
-  if (mode === "demo") {
-    a.files.unshift({
-      ...meta,
-      local: file,
-      id: crypto.randomUUID(),
-      size: file?.size,
-      mimeType: file?.type || meta.mimeType,
-      modifiedTime: new Date().toISOString(),
-    });
-    if (file?.size) {
-      a.used += Number(file.size);
-      setQuota(a, { usage: a.used, limit: a.capacity });
-    }
-    return;
-  }
   if (!file) {
     await api(a, "files", {
       method: "POST",
@@ -1696,10 +1472,7 @@ $("upload").onclick = () => {
   dialog(
     {
       title: "Upload files",
-      text:
-        mode === "demo"
-          ? "Demo sandbox: uploaded files stay only in this browser tab."
-          : target
+      text: target
             ? "Destination: " + target.email
             : "Choose which Google account should receive these files.",
       kind: "upload",
@@ -1711,7 +1484,7 @@ $("upload").onclick = () => {
       if (!a) return;
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
-        setBusy(
+        updateProgress(
           `${encrypt ? "Encrypting & uploading" : "Uploading"} ${i + 1} of ${files.length}: ${file.name}…`,
         );
         const f = encrypt ? await seal(file, pass) : file;

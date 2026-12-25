@@ -142,7 +142,6 @@
         <span>MyCloudList</span>
       </a>
       <nav aria-label="Primary navigation">
-        <a href="#crew" class="nav-link">Cloud Crew</a>
         <a href="#features" class="nav-link">Features</a>
         <a href="#security" class="nav-link">Security</a>
         <a href="#faq" class="nav-link">FAQ</a>
@@ -164,15 +163,15 @@
           <div class="intro">
             <span class="tag">
               <span class="pulse-dot" aria-hidden="true"></span>
-              INTERACTIVE GOOGLE DRIVE WORKSPACE
+              GOOGLE DRIVE WORKSPACE
             </span>
             <h1 id="hero-title">
               All your Drives.<br /><span class="gradient-text"
-                >Alive &amp; organized.</span
+                >One dashboard.</span
               >
             </h1>
             <p>
-              A pure file-management and encryption workspace for Google Drive.
+              Connect your Google accounts to see storage and files in one place.
               Search files across accounts, detect MD5 duplicates, and lock
               private uploads on your device with AES-256-GCM before upload.
             </p>
@@ -228,188 +227,7 @@
             </ul>
           </div>
 
-          <article class="panel copilot-stage" id="preview">
-            <div class="between">
-              <strong id="stage-title">Cloud Copilot · Live</strong>
-              <small id="stage-badge">Interactive</small>
-            </div>
-
-            <div class="mascot-arena" id="mascot-arena">
-              <div class="mascot-ring" aria-hidden="true"></div>
-              <img
-                id="hero-mascot"
-                src="/chars/mascot-logo.webp"
-                alt="MyCloudList Cloud Checklist Mascot"
-                width="176"
-                height="176"
-                class="mascot-img anim-float"
-              />
-              <div class="speech-bubble" id="hero-speech" aria-live="polite">
-                Hi! Tap a mode below or launch the live Drive demo.
-              </div>
-            </div>
-
-            <div
-              class="hero-mode-pills"
-              role="group"
-              aria-label="Preview assistant modes"
-            >
-              <button
-                type="button"
-                class="mode-chip is-active"
-                data-hero-mode="welcome"
-              >
-                Welcome
-              </button>
-              <button type="button" class="mode-chip" data-hero-mode="analyst">
-                Space Scan
-              </button>
-              <button type="button" class="mode-chip" data-hero-mode="captain">
-                Vault Guard
-              </button>
-              <button type="button" class="mode-chip" data-hero-mode="uploader">
-                Fast Upload
-              </button>
-            </div>
-
-            <div class="preview-compact">
-              <div class="gauge" aria-hidden="true">
-                <div class="gauge-inner">
-                  <b id="preview-used">28.4 GB</b>
-                  <span id="preview-cap">of 45 GB used</span>
-                </div>
-              </div>
-              <div id="samples"></div>
-            </div>
-
-            <button type="button" id="explore">
-              <span>Explore interactive demo</span>
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M5 12h14m-6-6 6 6-6 6" />
-              </svg>
-            </button>
-          </article>
-        </section>
-
-        <section
-          id="crew"
-          class="landing-section reveal"
-          aria-labelledby="crew-heading"
-        >
-          <div class="section-head">
-            <span class="section-kicker">MEET YOUR CLOUD CREW</span>
-            <h2 id="crew-heading">
-              Mobile-app mascots now animate your web workspace
-            </h2>
-            <p>
-              Click or hover any character to preview how your animated cloud
-              companions react as you search, encrypt, upload, and clean up
-              Google Drive.
-            </p>
-          </div>
-          <div class="crew-grid" id="crew-grid">
-            <button
-              type="button"
-              class="panel crew-card is-selected"
-              data-crew="welcome"
-            >
-              <img
-                src="/chars/mascot-logo.webp"
-                alt="MyCloudList Checklist Mascot"
-                width="110"
-                height="110"
-                loading="lazy"
-              />
-              <b>Cloudy</b>
-              <small>Multi-Drive Onboarding</small>
-            </button>
-            <button type="button" class="panel crew-card" data-crew="analyst">
-              <img
-                src="/chars/analyst.webp"
-                alt="Cloud Analyst mascot with chart tablet"
-                width="100"
-                height="110"
-                loading="lazy"
-              />
-              <b>Analyst</b>
-              <small>Duplicates &amp; Space Audit</small>
-            </button>
-            <button type="button" class="panel crew-card" data-crew="captain">
-              <img
-                src="/chars/captain.webp"
-                alt="Captain Cloud mascot saluting"
-                width="96"
-                height="110"
-                loading="lazy"
-              />
-              <b>Captain</b>
-              <small>Vault Security Lead</small>
-            </button>
-            <button type="button" class="panel crew-card" data-crew="uploader">
-              <img
-                src="/chars/uploader.webp"
-                alt="Cloud Uploader mascot"
-                width="96"
-                height="110"
-                loading="lazy"
-              />
-              <b>Booster</b>
-              <small>Encrypted .mcl Uploads</small>
-            </button>
-            <button type="button" class="panel crew-card" data-crew="loading">
-              <img
-                src="/chars/loading.webp"
-                alt="Watchful Cloud mascot"
-                width="68"
-                height="110"
-                loading="lazy"
-              />
-              <b>Syncer</b>
-              <small>Live PBKDF2 &amp; Drive Sync</small>
-            </button>
-            <button type="button" class="panel crew-card" data-crew="trouble">
-              <img
-                src="/chars/trouble.webp"
-                alt="Alert Cloud mascot"
-                width="112"
-                height="104"
-                loading="lazy"
-              />
-              <b>Guardian</b>
-              <small>Session &amp; Error Alerts</small>
-            </button>
-          </div>
-          <div class="panel crew-spotlight" id="crew-spotlight">
-            <img
-              id="spotlight-img"
-              src="/chars/mascot-logo.webp"
-              alt="Selected Cloud Crew character"
-              width="92"
-              height="92"
-            />
-            <div>
-              <strong id="spotlight-name"
-                >Cloudy · Multi-Drive Onboarding</strong
-              >
-              <p id="spotlight-desc">
-                Connects Personal, Work, and Family Google accounts into a
-                single unified search view—with zero password sharing.
-              </p>
-            </div>
-            <button type="button" class="blue" id="crew-try-btn">
-              Try in Demo
-            </button>
-          </div>
+          <img class="welcome-cloud" src="/chars/mascot-logo.webp" alt="" fetchpriority="high" />
         </section>
 
         <section

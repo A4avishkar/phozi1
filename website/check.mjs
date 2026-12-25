@@ -132,89 +132,23 @@ try {
 
   await p.screenshot({ path: "build/cloud.png", fullPage: true });
 
-  // Verify interactive animated hero mascot & crew showcase
-  const brokenImgs = await p.evaluate(() =>
-    [...document.querySelectorAll("img")]
-      .filter((img) => !img.complete || img.naturalWidth === 0)
-      .map((img) => img.getAttribute("src")),
-  );
-  assert.deepEqual(
-    brokenImgs,
-    [],
-    "Broken images found: " + brokenImgs.join(", "),
-  );
-
-  await p.click('[data-hero-mode="analyst"]');
-  assert(
-    (await p.getAttribute("#hero-mascot", "src")).includes("analyst.webp"),
-  );
-  assert((await p.textContent("#hero-speech")).includes("duplicates"));
-
-  await p.click('[data-crew="captain"]');
-  assert((await p.textContent("#spotlight-name")).includes("Captain"));
-
-  // Test Explore demo + AI Copilot + encryption + decryption + workspace actions
-  await p.click("#explore", { timeout: 5000 });
-  await p.screenshot({ path: "build/cloud-workspace.png" });
-
-  // Test workspace AI Copilot commands & Space Audit
-  await p.fill("#ai-prompt", "find duplicates");
-  await p.click("#ai-go");
-  assert.equal(await p.inputValue("#view"), "Duplicates");
-  assert((await p.getAttribute("#ws-mascot", "src")).includes("analyst.webp"));
-  await p.click("#run-audit");
-  assert((await p.textContent("#copilot-message")).includes("Audit complete:"));
-  await p.click('[data-cmd="reset"]');
-  assert.equal(await p.inputValue("#view"), "All files");
-
-  await p.click("#accounts button:nth-child(2)");
-
-  // Test New folder modal
-  await p.click("#folder");
-  await p.fill("#text-input", "Vault Backups");
+  assert.equal(await p.locator("#explore, #crew, #preview").count(),0);
+  assert(await p.isHidden("#workspace"));
+  assert(await p.isVisible("#login"));
+  await p.click("#local");
+  await p.setInputFiles("#picker",{name:"file.txt",mimeType:"text/plain",buffer:Buffer.from("clouds")});
+  await p.fill("#password","test-pass-123");
+  await p.fill("#repeat","test-pass-123");
+  const encrypted = p.waitForEvent("download",{timeout:10000});
   await p.click("#submit");
-  await p
-    .getByText("Vault Backups", { exact: true })
-    .waitFor({ timeout: 5000 });
-
-  // Test encrypted upload & decrypt download
-  await p.click("#upload");
-  await p.setInputFiles("#picker", {
-    name: "file.txt",
-    mimeType: "text/plain",
-    buffer: Buffer.from("clouds"),
-  });
-  await p.check("#encrypt");
-  await p.fill("#password", "test-pass-123");
-  await p.fill("#repeat", "test-pass-123");
+  const sealed = await encrypted;
+  await p.click("#local");
+  await p.setInputFiles("#picker",{name:sealed.suggestedFilename(),mimeType:"application/octet-stream",buffer:fs.readFileSync(await sealed.path())});
+  await p.fill("#password","test-pass-123");
+  const restored = p.waitForEvent("download",{timeout:10000});
   await p.click("#submit");
-  await p
-    .getByText("Decrypt", { exact: true })
-    .first()
-    .click({ timeout: 8000 });
-  await p.fill("#password", "test-pass-123");
-  const download = p.waitForEvent("download", { timeout: 8000 });
-  await p.click("#submit");
-  assert.equal(
-    fs.readFileSync(await (await download).path(), "utf8"),
-    "clouds",
-  );
-
-  // Test Duplicates view
-  await p.click("#accounts button:nth-child(1)");
-  await p.selectOption("#view", "Duplicates");
-  await p.locator(".dup-banner").waitFor({ timeout: 5000 });
-
-  // Test Sort largest first & CSV export
-  await p.selectOption("#view", "All files");
-  await p.selectOption("#sort", "size-desc");
-  const csvDownload = p.waitForEvent("download", { timeout: 5000 });
-  await p.click("#export");
-  const csvText = fs.readFileSync(await (await csvDownload).path(), "utf8");
-  assert(csvText.includes('"Account","Name","SizeBytes"'));
-
-  // Leave workspace and check mobile layout
-  await p.click("#leave");
+  assert.equal(fs.readFileSync(await (await restored).path(),"utf8"),"clouds");
+  assert(await p.isHidden("#busy-bar"));
   await p.setViewportSize({ width: 390, height: 844 });
   await p.screenshot({ path: "build/cloud-mobile.png", fullPage: true });
   assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
@@ -275,6 +209,10 @@ try {
   await p.click("#profile");
   await p.click("#profiles button:nth-child(2)");
   assert.equal(await p.textContent("#title"),"Welcome, Alex");
+  await p.click("#run-audit");
+  await p.click("#export");
+  await p.getByRole("button",{name:"Disconnect",exact:true}).click();
+  assert.equal(await p.locator("#accounts button").count(),2);
   await p.click("#leave");
   assert(await p.isHidden("#profile"));
   assert.equal(
