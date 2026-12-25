@@ -85,7 +85,11 @@ function setBusy(text = "") {
     if (busyCount === 0) {
       $("busy-bar").hidden = true;
       if ($("copilot-status-title").textContent === "Working...") {
-        setCopilotState("peace","Ready","Choose a file or run a storage audit.");
+        setCopilotState(
+          "peace",
+          "Ready",
+          "Choose a file or run a storage audit.",
+        );
       }
     }
   }
@@ -170,12 +174,31 @@ function dialog(config, fn) {
     textLabel = "Name",
     textValue = "",
     textPlaceholder = "",
+    links = [],
   } = typeof config === "string"
     ? { title: config, text: fn, kind: "" }
     : config;
 
   $("heading").textContent = title;
   $("details").textContent = text;
+  if (links.length) {
+    $("detail-links").hidden = false;
+    $("detail-links").replaceChildren(
+      ...links.map(({ label, href, external }) => {
+        const a = document.createElement("a");
+        a.href = href;
+        a.textContent = label;
+        if (external) {
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+        }
+        return a;
+      }),
+    );
+  } else {
+    $("detail-links").hidden = true;
+    $("detail-links").replaceChildren();
+  }
   $("form").reset();
   showFormError("");
 
@@ -243,7 +266,7 @@ function dialog(config, fn) {
     const needsConfirm =
       active && kind !== "unlock" && !(kind === "local" && allMcl);
     $("repeat").hidden = !needsConfirm;
-    $("strength").hidden = !needsConfirm;
+    $("strength").hidden = !needsConfirm || !$("password").value;
     $("password").required = active;
     $("repeat").required = needsConfirm;
 
@@ -370,13 +393,25 @@ $("local").onclick = () =>
 $("privacy").onclick = () =>
   dialog({
     title: "Privacy",
-    text: "This site uses Google Drive access to list, search, download, upload, organize, rename, and trash files you choose. File content and account details travel directly between your browser and Google.\n\nOAuth access tokens and file lists are held strictly in tab memory until you disconnect, close the workspace, or reload. Read our full Privacy Policy at /privacy.html and Terms at /terms.html.",
+    text: "This site uses Google Drive access to list, search, download, upload, organize, rename, and trash files you choose. File content and account details travel directly between your browser and Google.\n\nOAuth access tokens and file lists are held strictly in tab memory until you disconnect, close the workspace, or reload.",
+    links: [
+      { label: "Privacy Policy", href: "/privacy" },
+      { label: "Terms of Service", href: "/terms" },
+    ],
   });
 
 $("help").onclick = () =>
   dialog({
     title: "Help & account removal",
-    text: "Close the workspace or click Disconnect to forget accounts in this tab. Revoke MyCloudList permissions anytime at myaccount.google.com/connections.\n\nNo separate website account is created. Encrypted .mcl files stay in your Drive until you remove them. To decrypt a local .mcl file offline, open Local vault and enter the original password.",
+    text: "Close the workspace or click Disconnect to forget accounts in this tab. Revoke MyCloudList permissions anytime in your Google Account settings.\n\nNo separate website account is created. Encrypted .mcl files stay in your Drive until you remove them. To decrypt a local .mcl file offline, open Local vault and enter the original password.",
+    links: [
+      {
+        label: "Google Permissions",
+        href: "https://myaccount.google.com/connections",
+        external: true,
+      },
+      { label: "Privacy Policy", href: "/privacy" },
+    ],
   });
 
 function isExpired(a) {
@@ -966,70 +1001,81 @@ function renderFileRow(a, f) {
   if (!f.trashed) {
     if (isDir) {
       actions.append(
-        btn("Open", () => {
-          selected = a;
-          trail.push(f);
-          $("search").value = "";
-          render();
-        }),
+        btn(
+          "Open",
+          () => {
+            selected = a;
+            trail.push(f);
+            $("search").value = "";
+            render();
+          },
+          "file-primary",
+        ),
       );
     } else if (f.mimeType?.startsWith("application/vnd.google-apps.")) {
       actions.append(
-        btn("Open in Drive", () =>
-          window.open(
-            "https://drive.google.com/open?id=" + encodeURIComponent(f.id),
-            "_blank",
-            "noopener,noreferrer",
-          ),
+        btn(
+          "Open in Drive",
+          () =>
+            window.open(
+              "https://drive.google.com/open?id=" + encodeURIComponent(f.id),
+              "_blank",
+              "noopener,noreferrer",
+            ),
+          "file-primary",
         ),
       );
     } else {
       actions.append(
-        btn(isVault ? "Decrypt" : "Download", async () => {
-          const download = async () =>
-            new File(
-              [
-                await api(
-                  a,
-                  "files/" + encodeURIComponent(f.id) + "?alt=media",
-                  {},
-                  true,
-                ),
-              ],
-              f.name,
-            );
-          if (isVault) {
-            dialog(
-              {
-                title: "Unlock file",
-                text: `Enter the password used to encrypt ${f.name}.`,
-                kind: "unlock",
-                submitLabel: "Decrypt & save",
-              },
-              async ({ pass }) => {
-                const unlocked = await unlock(await download(), pass);
-                save(unlocked);
+        btn(
+          isVault ? "Decrypt" : "Download",
+          async () => {
+            const download = async () =>
+              new File(
+                [
+                  await api(
+                    a,
+                    "files/" + encodeURIComponent(f.id) + "?alt=media",
+                    {},
+                    true,
+                  ),
+                ],
+                f.name,
+              );
+            if (isVault) {
+              dialog(
+                {
+                  title: "Unlock file",
+                  text: `Enter the password used to encrypt ${f.name}.`,
+                  kind: "unlock",
+                  submitLabel: "Decrypt & save",
+                },
+                async ({ pass }) => {
+                  const unlocked = await unlock(await download(), pass);
+                  save(unlocked);
+                  setCopilotState(
+                    "peace",
+                    "Unlocked!",
+                    `Decrypted ${unlocked.name} safely on-device.`,
+                  );
+                },
+              );
+            } else {
+              setBusy(`Downloading ${f.name}…`);
+              try {
+                save(await download());
                 setCopilotState(
                   "peace",
-                  "Unlocked!",
-                  `Decrypted ${unlocked.name} safely on-device.`,
+                  "Downloaded",
+                  `Saved ${f.name} to your device.`,
                 );
-              },
-            );
-          } else {
-            setBusy(`Downloading ${f.name}…`);
-            try {
-              save(await download());
-              setCopilotState(
-                "peace",
-                "Downloaded",
-                `Saved ${f.name} to your device.`,
-              );
-            } finally {
-              setBusy("");
+              } finally {
+                setBusy("");
+              }
             }
-          }
-        }),
+          },
+          "file-primary",
+        ),
       );
     }
 
@@ -1062,29 +1108,33 @@ function renderFileRow(a, f) {
     );
 
     actions.append(
-      btn("Trash", () => {
-        dialog(
-          {
-            title: "Move to Trash?",
-            text: `"${f.name}" will be moved to Google Drive Trash. You can restore it from the Trash view.`,
-            kind: "confirm",
-            submitLabel: "Move to Trash",
-            danger: true,
-          },
-          async () => {
-            if (a.token) {
-              await api(a, "files/" + encodeURIComponent(f.id), {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ trashed: true }),
-              });
-            }
-            f.trashed = true;
-            render();
-            notice("Moved to Trash.");
-          },
-        );
-      }),
+      btn(
+        "Trash",
+        () => {
+          dialog(
+            {
+              title: "Move to Trash?",
+              text: `"${f.name}" will be moved to Google Drive Trash. You can restore it from the Trash view.`,
+              kind: "confirm",
+              submitLabel: "Move to Trash",
+              danger: true,
+            },
+            async () => {
+              if (a.token) {
+                await api(a, "files/" + encodeURIComponent(f.id), {
+                  method: "PATCH",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ trashed: true }),
+                });
+              }
+              f.trashed = true;
+              render();
+              notice("Moved to Trash.");
+            },
+          );
+        },
+        "file-danger",
+      ),
     );
   } else {
     actions.append(
@@ -1133,10 +1183,20 @@ function renderFileRow(a, f) {
 }
 
 function avatar(a) {
-  const initials = a ? (a.name || a.email).trim().split(/\s+/).slice(0,2).map(part=>part[0]).join("").toUpperCase() : "All";
+  const initials = a
+    ? (a.name || a.email)
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0])
+        .join("")
+        .toUpperCase()
+    : "All";
   const circle = el("span", initials, "portrait");
-  circle.setAttribute("aria-hidden","true");
-  if (/^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(a?.photo || "")) {
+  circle.setAttribute("aria-hidden", "true");
+  if (
+    /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(a?.photo || "")
+  ) {
     const img = new Image();
     img.alt = "";
     img.referrerPolicy = "no-referrer";
@@ -1148,21 +1208,34 @@ function avatar(a) {
 }
 
 function accountTile(a) {
-  const tile = btn("", () => {
-    $("switcher").close();
-    choose(a);
-  }, "drive-tile");
+  const tile = btn(
+    "",
+    () => {
+      $("switcher").close();
+      choose(a);
+    },
+    "drive-tile",
+  );
   tile.setAttribute("aria-pressed", String(a === selected));
-  const label = el("span","","identity");
-  label.append(el("b",a ? a.name || a.email : "All accounts"));
-  if (a?.name) label.append(el("small",a.email));
-  label.append(el("small",a ? (a.token && isExpired(a) ? "Reconnect required" : a.storage) : accounts.length+" connected"));
-  tile.append(avatar(a),label);
+  const label = el("span", "", "identity");
+  label.append(el("b", a ? a.name || a.email : "All accounts"));
+  if (a?.name) label.append(el("small", a.email));
+  label.append(
+    el(
+      "small",
+      a
+        ? a.token && isExpired(a)
+          ? "Reconnect required"
+          : a.storage
+        : accounts.length + " connected",
+    ),
+  );
+  tile.append(avatar(a), label);
   return tile;
 }
 
 $("profile").onclick = () => {
-  $("profiles").replaceChildren(...[null,...accounts].map(accountTile));
+  $("profiles").replaceChildren(...[null, ...accounts].map(accountTile));
   $("switcher").showModal();
 };
 $("dismiss").onclick = () => $("switcher").close();
@@ -1178,7 +1251,11 @@ function render() {
   document.querySelector("header nav").hidden = mode === "drive";
   $("profile").hidden = mode !== "drive";
   $("profile").replaceChildren();
-  if(mode==="drive") $("profile").append(avatar(selected || accounts[0]),el("span","Accounts"));
+  if (mode === "drive")
+    $("profile").append(
+      avatar(selected || accounts[0]),
+      el("span", "Accounts"),
+    );
   if (!mode) {
     $("switcher").close();
     $("title").textContent = "My files";
@@ -1189,8 +1266,9 @@ function render() {
     return;
   }
 
-  $("title").textContent =
-    selected ? "Welcome, " + selected.name.split(" ")[0] : "Your dashboard";
+  $("title").textContent = selected
+    ? "Welcome, " + selected.name.split(" ")[0]
+    : "Your dashboard";
   $("workspace-sub").textContent =
     `${accounts.length} connected Google account${accounts.length === 1 ? "" : "s"} in this tab`;
 
@@ -1207,7 +1285,7 @@ function render() {
   $("usage-fill").style.width = pct + "%";
   $("usage-pct").textContent = capacity ? pct + "% full" : "";
 
-  $("accounts").replaceChildren(...[null,...accounts].map(accountTile));
+  $("accounts").replaceChildren(...[null, ...accounts].map(accountTile));
 
   if (selected && mode === "drive") {
     $("account-bar").hidden = false;
@@ -1231,6 +1309,7 @@ function render() {
   }
 
   const parent = trail.at(-1);
+  const view = $("view").value;
   $("back").hidden = !parent;
   if (parent) {
     const crumbs = [
@@ -1257,12 +1336,12 @@ function render() {
       );
     });
     $("breadcrumbs").replaceChildren(...crumbs);
-    $("location").textContent = "";
+    $("location").textContent = view === "All files" ? "" : `· ${view}`;
   } else {
     $("breadcrumbs").replaceChildren();
     $("location").textContent = selected
-      ? "All loaded files"
-      : "Viewing all connected accounts";
+      ? `${selected.email} · ${view}`
+      : `All connected accounts · ${view}`;
   }
 
   $("more").hidden = !scope().some((a) => a.next);
@@ -1282,19 +1361,30 @@ function render() {
     if (f.name.endsWith(".mcl")) vaultCount++;
     if (f.md5Checksum && counts.get(f.md5Checksum) > 1) dupCount++;
   }
+  const makeStatChip = (label, targetView) => {
+    const chip = btn(
+      label,
+      () => {
+        $("view").value = targetView;
+        render();
+      },
+      "stat-chip",
+    );
+    chip.setAttribute("aria-pressed", String(view === targetView));
+    return chip;
+  };
   $("breakdown").replaceChildren(
-    el("span", `${activeCount} files loaded`, "stat-chip"),
-    el("span", `${photoCount} photos`, "stat-chip"),
-    el("span", `${videoCount} videos`, "stat-chip"),
-    el("span", `${vaultCount} vault`, "stat-chip"),
-    el("span", `${dupCount} duplicates`, "stat-chip"),
+    makeStatChip(`${activeCount} files loaded`, "All files"),
+    makeStatChip(`${photoCount} photos`, "Photos"),
+    makeStatChip(`${videoCount} videos`, "Videos"),
+    makeStatChip(`${vaultCount} vault`, "Vault"),
+    makeStatChip(`${dupCount} duplicates`, "Duplicates"),
   );
 
   $("result-count").textContent =
     `${matched.length} ${matched.length === 1 ? "item" : "items"}`;
 
   $("files").replaceChildren();
-  const view = $("view").value;
 
   if (view === "Duplicates" && matched.length > 0) {
     const groups = new Map();
@@ -1334,8 +1424,41 @@ function render() {
     return;
   }
 
-  for (const { a, f } of matched) {
-    $("files").append(renderFileRow(a, f));
+  const folders = matched.filter(
+    ({ f }) => !f.trashed && f.mimeType === folderMime,
+  );
+  const fileItems = matched.filter(
+    ({ f }) => f.trashed || f.mimeType !== folderMime,
+  );
+
+  if (folders.length > 0) {
+    const folderSection = el("div", "", "asset-group");
+    if (fileItems.length > 0) {
+      folderSection.append(
+        el("span", `Folders (${folders.length})`, "asset-group-label"),
+      );
+    }
+    const grid = el("div", "", "folders-grid");
+    for (const { a, f } of folders) {
+      grid.append(renderFileRow(a, f));
+    }
+    folderSection.append(grid);
+    $("files").append(folderSection);
+  }
+
+  if (fileItems.length > 0) {
+    const fileSection = el("div", "", "asset-group");
+    if (folders.length > 0) {
+      fileSection.append(
+        el("span", `Files (${fileItems.length})`, "asset-group-label"),
+      );
+    }
+    const list = el("div", "", "files-list");
+    for (const { a, f } of fileItems) {
+      list.append(renderFileRow(a, f));
+    }
+    fileSection.append(list);
+    $("files").append(fileSection);
   }
 
   if (!$("files").childElementCount) {
@@ -1484,8 +1607,8 @@ $("upload").onclick = () => {
     {
       title: "Upload files",
       text: target
-            ? "Destination: " + target.email
-            : "Choose which Google account should receive these files.",
+        ? "Destination: " + target.email
+        : "Choose which Google account should receive these files.",
       kind: "upload",
       showAccountSelect: !target,
       submitLabel: "Upload to Drive",

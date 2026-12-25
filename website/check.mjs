@@ -134,22 +134,33 @@ try {
 
   await p.screenshot({ path: "build/cloud.png", fullPage: true });
 
-  assert.equal(await p.locator("#explore, #crew, #preview").count(),0);
+  assert.equal(await p.locator("#explore, #crew, #preview").count(), 0);
   assert(await p.isHidden("#workspace"));
   assert(await p.isVisible("#login"));
   await p.click("#local");
-  await p.setInputFiles("#picker",{name:"file.txt",mimeType:"text/plain",buffer:Buffer.from("clouds")});
-  await p.fill("#password","test-pass-123");
-  await p.fill("#repeat","test-pass-123");
-  const encrypted = p.waitForEvent("download",{timeout:10000});
+  await p.setInputFiles("#picker", {
+    name: "file.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("clouds"),
+  });
+  await p.fill("#password", "test-pass-123");
+  await p.fill("#repeat", "test-pass-123");
+  const encrypted = p.waitForEvent("download", { timeout: 10000 });
   await p.click("#submit");
   const sealed = await encrypted;
   await p.click("#local");
-  await p.setInputFiles("#picker",{name:sealed.suggestedFilename(),mimeType:"application/octet-stream",buffer:fs.readFileSync(await sealed.path())});
-  await p.fill("#password","test-pass-123");
-  const restored = p.waitForEvent("download",{timeout:10000});
+  await p.setInputFiles("#picker", {
+    name: sealed.suggestedFilename(),
+    mimeType: "application/octet-stream",
+    buffer: fs.readFileSync(await sealed.path()),
+  });
+  await p.fill("#password", "test-pass-123");
+  const restored = p.waitForEvent("download", { timeout: 10000 });
   await p.click("#submit");
-  assert.equal(fs.readFileSync(await (await restored).path(),"utf8"),"clouds");
+  assert.equal(
+    fs.readFileSync(await (await restored).path(), "utf8"),
+    "clouds",
+  );
   assert(await p.isHidden("#busy-bar"));
   await p.setViewportSize({ width: 390, height: 844 });
   await p.screenshot({ path: "build/cloud-mobile.png", fullPage: true });
@@ -169,17 +180,50 @@ try {
     }
     const data = url.pathname.endsWith("/about")
       ? {
-          user: second ? {emailAddress:"work@example.com",displayName:"Work Profile"} : {emailAddress:"sample@example.com",displayName:"Alex Jones", photoLink:"https://lh3.googleusercontent.com/test-avatar"},
+          user: second
+            ? { emailAddress: "work@example.com", displayName: "Work Profile" }
+            : {
+                emailAddress: "sample@example.com",
+                displayName: "Alex Jones",
+                photoLink: "https://lh3.googleusercontent.com/test-avatar",
+              },
           storageQuota: { usage: "1000000000", limit: "15000000000" },
         }
       : {
           files: [
+            {
+              name: "Projects",
+              id: "fld-1",
+              mimeType: "application/vnd.google-apps.folder",
+              modifiedTime: "2026-12-18T11:00:00Z",
+            },
+            {
+              name: "Design Assets",
+              id: "fld-2",
+              mimeType: "application/vnd.google-apps.folder",
+              modifiedTime: "2026-12-18T10:30:00Z",
+            },
             {
               name: "Example.txt",
               id: "123",
               mimeType: "text/plain",
               size: 123,
               modifiedTime: "2026-12-18T10:00:00Z",
+            },
+            {
+              name: "Backup.pdf.mcl",
+              id: "456",
+              mimeType: "application/octet-stream",
+              size: 4096,
+              modifiedTime: "2026-12-18T09:00:00Z",
+            },
+            {
+              name: "Spec.pdf",
+              id: "789",
+              mimeType: "application/pdf",
+              size: 2048,
+              parents: ["fld-1"],
+              modifiedTime: "2026-12-18T08:00:00Z",
             },
           ],
         };
@@ -200,7 +244,9 @@ try {
       },
     };
   });
-  await p.route("https://lh3.googleusercontent.com/test-avatar",r=>r.fulfill({path:path.join(publicDir,"favicon.png")}));
+  await p.route("https://lh3.googleusercontent.com/test-avatar", (r) =>
+    r.fulfill({ path: path.join(publicDir, "favicon.png") }),
+  );
   await p.click("#login");
   await p.getByText("Example.txt").waitFor({ timeout: 5000 });
   assert.equal(await p.textContent("#total"), "1.0 GB used of 15.0 GB");
@@ -214,19 +260,30 @@ try {
   second=true;
   await p.click("#profile");
   await p.click("#another");
-  await p.getByText("Welcome, Work").waitFor({timeout:5000});
-  assert.equal(await p.textContent("#profile .portrait"),"WP");
-  await p.screenshot({path:"build/dashboard-mobile.png",fullPage:true});
+  await p.getByText("Welcome, Work").waitFor({ timeout: 5000 });
+  assert.equal(await p.textContent("#profile .portrait"), "WP");
+  await p.screenshot({ path: "build/dashboard-mobile.png", fullPage: true });
   await p.click("#profile");
   await p.click("#profiles button:first-child");
-  assert.equal(await p.textContent("#total"),"2.0 GB used of 30.0 GB");
+  assert.equal(await p.textContent("#total"), "2.0 GB used of 30.0 GB");
   await p.click("#profile");
   await p.click("#profiles button:nth-child(2)");
-  assert.equal(await p.textContent("#title"),"Welcome, Alex");
+  assert.equal(await p.textContent("#title"), "Welcome, Alex");
   await p.click("#run-audit");
+  await p.setViewportSize({ width: 1280, height: 800 });
+  await p.screenshot({ path: "build/dashboard-desktop.png", fullPage: true });
+  await p.getByRole("button", { name: "Open", exact: true }).first().click();
+  await p.getByText("Spec.pdf").waitFor({ timeout: 5000 });
+  const crumbColor = await p
+    .locator("#breadcrumbs .crumb")
+    .first()
+    .evaluate((el) => getComputedStyle(el).color);
+  assert.notEqual(crumbColor, "rgb(255, 255, 255)");
+  await p.screenshot({ path: "build/dashboard-folder.png", fullPage: true });
+  await p.click("#back");
   await p.click("#export");
-  await p.getByRole("button",{name:"Disconnect",exact:true}).click();
-  assert.equal(await p.locator("#accounts button").count(),2);
+  await p.getByRole("button", { name: "Disconnect", exact: true }).click();
+  assert.equal(await p.locator("#accounts button").count(), 2);
   await p.click("#leave");
   assert(await p.isHidden("#profile"));
   assert.equal(await p.textContent("#total"),"");

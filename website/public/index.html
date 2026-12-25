@@ -133,10 +133,10 @@
     <header>
       <a href="/" class="brand">
         <img
-          src="/favicon.png"
+          src="/chars/mascot-logo.webp"
           alt="MyCloudList logo"
-          width="38"
-          height="38"
+          width="42"
+          height="44"
           class="brand-logo"
         />
         <span>MyCloudList</span>
@@ -148,13 +148,24 @@
         <button type="button" id="privacy">Privacy</button>
         <button type="button" id="connect">Connect Google Drive</button>
       </nav>
-      <button id="profile" hidden aria-label="Manage Google accounts" aria-haspopup="dialog"></button>
+      <button
+        id="profile"
+        hidden
+        aria-label="Manage Google accounts"
+        aria-haspopup="dialog"
+      ></button>
     </header>
     <dialog id="switcher" aria-labelledby="switch-title">
-      <div class="between"><h2 id="switch-title">Google accounts</h2><button id="dismiss" aria-label="Close account menu">Close</button></div>
+      <div class="between">
+        <h2 id="switch-title">Google accounts</h2>
+        <button id="dismiss" aria-label="Close account menu">Close</button>
+      </div>
       <div id="profiles"></div>
       <button id="another" class="blue">+ Add another account</button>
-      <p>Accounts stay connected in this tab until you reload or close the workspace.</p>
+      <p>
+        Accounts stay connected in this tab until you reload or close the
+        workspace.
+      </p>
     </dialog>
 
     <main>
@@ -171,9 +182,10 @@
               >
             </h1>
             <p>
-              Connect your Google accounts to see storage and files in one place.
-              Search files across accounts, detect MD5 duplicates, and lock
-              private uploads on your device with AES-256-GCM before upload.
+              Connect your Google accounts to see storage and files in one
+              place. Search files across accounts, detect MD5 duplicates, and
+              lock private uploads on your device with AES-256-GCM before
+              upload.
             </p>
             <div class="row hero-actions">
               <button type="button" class="primary glow-cta" id="login">
@@ -227,7 +239,12 @@
             </ul>
           </div>
 
-          <img class="welcome-cloud" src="/chars/mascot-logo.webp" alt="" fetchpriority="high" />
+          <img
+            class="welcome-cloud"
+            src="/chars/mascot-logo.webp"
+            alt=""
+            fetchpriority="high"
+          />
         </section>
 
         <section
@@ -503,73 +520,76 @@
         <div id="accounts" class="row" aria-label="Connected accounts"></div>
         <div id="account-bar" class="between" hidden></div>
 
-        <div class="between" id="stats">
-          <div class="usage-wrap">
-            <div class="between usage-head">
-              <b id="total"></b>
-              <span id="usage-pct" class="muted-text"></span>
+        <div class="workspace-overview">
+          <div id="stats">
+            <div class="usage-wrap">
+              <div class="between usage-head">
+                <b id="total"></b>
+                <span id="usage-pct" class="muted-text"></span>
+              </div>
+              <div class="progress-track" aria-hidden="true">
+                <div id="usage-fill" class="progress-fill"></div>
+              </div>
+              <progress
+                id="usage"
+                aria-label="Storage used"
+                class="sr-only"
+              ></progress>
             </div>
-            <div class="progress-track" aria-hidden="true">
-              <div id="usage-fill" class="progress-fill"></div>
+            <div class="row compact-row stats-actions">
+              <button type="button" id="export">Export CSV</button>
+              <button type="button" id="reload">Refresh</button>
             </div>
-            <progress
-              id="usage"
-              aria-label="Storage used"
-              class="sr-only"
-            ></progress>
           </div>
-          <div class="row compact-row">
-            <button type="button" id="export">Export CSV</button>
-            <button type="button" id="reload">Refresh</button>
-          </div>
-        </div>
 
-        <div class="copilot-bar" id="copilot-bar">
-          <div class="copilot-avatar-wrap">
-            <img
-              id="ws-mascot"
-              src="/chars/captain.webp"
-              alt="Cloud Copilot status character"
-              width="66"
-              height="66"
-              class="ws-mascot anim-float-sm"
-            />
-          </div>
-          <div class="copilot-main">
-            <div class="between">
-              <strong id="copilot-status-title">Cloud Copilot Ready</strong>
-              <button type="button" id="run-audit" class="audit-btn">
-                Run Space Audit
-              </button>
-            </div>
-            <p id="copilot-message" class="copilot-msg" aria-live="polite">
-              Ask me to sort largest files, spot duplicates, or open your vault.
-            </p>
-            <form id="ai-form" class="ai-prompt-row">
-              <input
-                id="ai-prompt"
-                type="text"
-                placeholder='Try: "find duplicates", "largest files", "vault", "photos"...'
-                aria-label="Ask Cloud Copilot"
+          <div class="copilot-bar" id="copilot-bar">
+            <div class="copilot-avatar-wrap">
+              <img
+                id="ws-mascot"
+                src="/chars/captain.webp"
+                alt="Cloud Copilot status character"
+                width="62"
+                height="62"
+                class="ws-mascot anim-float-sm"
               />
-              <button type="submit" class="blue" id="ai-go">Ask</button>
-            </form>
-            <div class="ai-quick-chips">
-              <button type="button" class="quick-chip" data-cmd="largest">
-                Largest files
-              </button>
-              <button type="button" class="quick-chip" data-cmd="duplicates">
-                Find duplicates
-              </button>
-              <button type="button" class="quick-chip" data-cmd="vault">
-                Encrypted .mcl
-              </button>
-              <button type="button" class="quick-chip" data-cmd="photos">
-                Photos
-              </button>
-              <button type="button" class="quick-chip" data-cmd="reset">
-                Show all
-              </button>
+            </div>
+            <div class="copilot-main">
+              <div class="between copilot-head">
+                <strong id="copilot-status-title">Cloud Copilot Ready</strong>
+                <button type="button" id="run-audit" class="audit-btn">
+                  Run Space Audit
+                </button>
+              </div>
+              <p id="copilot-message" class="copilot-msg" aria-live="polite">
+                Ask me to sort largest files, spot duplicates, or open your
+                vault.
+              </p>
+              <form id="ai-form" class="ai-prompt-row">
+                <input
+                  id="ai-prompt"
+                  type="text"
+                  placeholder='Try: "find duplicates", "largest files", "vault"...'
+                  aria-label="Ask Cloud Copilot"
+                />
+                <button type="submit" class="blue" id="ai-go">Ask</button>
+              </form>
+              <div class="ai-quick-chips">
+                <button type="button" class="quick-chip" data-cmd="largest">
+                  Largest files
+                </button>
+                <button type="button" class="quick-chip" data-cmd="duplicates">
+                  Find duplicates
+                </button>
+                <button type="button" class="quick-chip" data-cmd="vault">
+                  Encrypted .mcl
+                </button>
+                <button type="button" class="quick-chip" data-cmd="photos">
+                  Photos
+                </button>
+                <button type="button" class="quick-chip" data-cmd="reset">
+                  Show all
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -580,7 +600,7 @@
           aria-label="Loaded files summary"
         ></div>
 
-        <div class="row controls">
+        <div class="controls">
           <input
             id="search"
             type="search"
@@ -601,12 +621,31 @@
             <option value="size-asc">Smallest first</option>
             <option value="name-asc">Name A–Z</option>
           </select>
-          <button type="button" id="folder">New folder</button>
-          <button type="button" class="blue" id="upload">+ Upload</button>
+          <div class="controls-buttons">
+            <button type="button" id="folder">New folder</button>
+            <button type="button" class="blue" id="upload">+ Upload</button>
+          </div>
         </div>
 
         <div class="between path-bar">
-          <div class="row compact-row">
+          <div class="row compact-row path-left">
+            <span class="path-label" aria-hidden="true">
+              <svg
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"
+                />
+              </svg>
+              <span>Location</span>
+            </span>
             <button type="button" id="back" hidden>← Back</button>
             <nav
               id="breadcrumbs"
@@ -615,7 +654,7 @@
             ></nav>
             <span id="location" class="location-hint"></span>
           </div>
-          <span id="result-count" class="muted-text"></span>
+          <span id="result-count" class="count-pill"></span>
         </div>
 
         <div id="busy-bar" class="busy-bar" hidden aria-live="polite">
@@ -657,6 +696,7 @@
           <button type="button" id="close" aria-label="Close">✕</button>
         </div>
         <p id="details"></p>
+        <div id="detail-links" class="detail-links" hidden></div>
 
         <div id="account-select-wrap" class="field-group" hidden>
           <label for="account-select">Destination account</label>
@@ -703,7 +743,7 @@
             <input
               type="password"
               id="password"
-              placeholder="Vault password (12+ characters)"
+              placeholder="12+ character password"
               autocomplete="new-password"
             />
             <button
