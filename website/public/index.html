@@ -4,12 +4,12 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>
-      MyCloudList — Animated AI Google Drive Workspace &amp; Zero-Knowledge
+      MyCloudList — Interactive Google Drive Organizer &amp; Zero-Knowledge
       Vault
     </title>
     <meta
       name="description"
-      content="Interactive AI Google Drive workspace with animated cloud companions. Search across multiple Google Drive accounts, find duplicates, analyze storage, and encrypt uploads client-side with AES-256-GCM."
+      content="Interactive Google Drive file organizer with animated cloud companions. Search across multiple Google Drive accounts, find MD5 duplicates, analyze storage, and encrypt files client-side with AES-256-GCM."
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <meta name="theme-color" content="#1e56b8" />
@@ -20,11 +20,11 @@
     <meta property="og:site_name" content="MyCloudList" />
     <meta
       property="og:title"
-      content="MyCloudList — Animated AI Google Drive Workspace &amp; Zero-Knowledge Vault"
+      content="MyCloudList — Interactive Google Drive Organizer &amp; Zero-Knowledge Vault"
     />
     <meta
       property="og:description"
-      content="Search across multiple Google Drive accounts, spot duplicates with our AI Cloud Copilot, and encrypt uploads on your device with AES-256-GCM."
+      content="Search across multiple Google Drive accounts, spot MD5 duplicates, and encrypt uploads on your device with AES-256-GCM. No generative AI or image manipulation."
     />
     <meta property="og:url" content="https://mycloudlist.com/" />
     <meta property="og:image" content="https://mycloudlist.com/og-image.jpg" />
@@ -39,7 +39,7 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta
       name="twitter:title"
-      content="MyCloudList — Animated AI Google Drive Workspace &amp; Zero-Knowledge Vault"
+      content="MyCloudList — Interactive Google Drive Organizer &amp; Zero-Knowledge Vault"
     />
     <meta
       name="twitter:description"
@@ -76,10 +76,10 @@
               "price": "0",
               "priceCurrency": "USD"
             },
-            "description": "Interactive AI Google Drive manager with animated mascot companions, storage analytics, MD5 duplicate detection, CSV export, and client-side AES-256-GCM encryption.",
+            "description": "Interactive Google Drive file organizer with animated mascot companions, storage analytics, MD5 duplicate detection, CSV export, and client-side AES-256-GCM encryption. Does not use generative AI.",
             "featureList": [
               "Multi-account Google Drive search and browsing",
-              "On-device Smart Cloud Copilot command bar and space audit",
+              "Local deterministic command bar and space audit",
               "Storage quota overview and file sorting by size",
               "MD5 duplicate file detection and cleanup",
               "Client-side AES-256-GCM + PBKDF2-SHA256 (.mcl) file vault",
@@ -157,7 +157,7 @@
           <div class="intro">
             <span class="tag">
               <span class="pulse-dot" aria-hidden="true"></span>
-              AI-POWERED GOOGLE DRIVE WORKSPACE
+              INTERACTIVE GOOGLE DRIVE WORKSPACE
             </span>
             <h1 id="hero-title">
               All your Drives.<br /><span class="gradient-text"
@@ -165,9 +165,9 @@
               >
             </h1>
             <p>
-              Meet your on-device Cloud Copilot. Search across Google Drive
-              accounts with natural commands, catch duplicates instantly, and
-              lock private files with AES-256-GCM before upload.
+              A pure file-management and encryption workspace for Google Drive.
+              Search files across accounts, detect MD5 duplicates, and lock
+              private uploads on your device with AES-256-GCM before upload.
             </p>
             <div class="row hero-actions">
               <button type="button" class="primary glow-cta" id="login">
@@ -215,8 +215,8 @@
               </button>
             </div>
             <ul class="trust-pills" aria-label="Privacy highlights">
-              <li>On-device AI Copilot</li>
-              <li>Direct Google Drive API</li>
+              <li>100% Client-Side File Utility</li>
+              <li>No Generative AI / No ML Training</li>
               <li>AES-256-GCM .mcl Vault</li>
             </ul>
           </div>
@@ -305,7 +305,7 @@
               Mobile-app mascots now animate your web workspace
             </h2>
             <p>
-              Click or hover any character to preview how your on-device AI
+              Click or hover any character to preview how your animated cloud
               companions react as you search, encrypt, upload, and clean up
               Google Drive.
             </p>
@@ -438,11 +438,12 @@
                   <path d="m21 21-4.3-4.3" />
                 </svg>
               </div>
-              <h3>On-Device AI Copilot</h3>
+              <h3>Instant Local Command Bar</h3>
               <p>
-                Ask in plain words like <em>"find duplicates"</em> or
-                <em>"largest files"</em> to filter, sort, and audit storage
-                without sending file data to external AI servers.
+                Type plain commands like <em>"find duplicates"</em> or
+                <em>"largest files"</em> to filter and sort locally using
+                deterministic metadata matching—with zero generative AI or
+                external servers.
               </p>
             </article>
 
@@ -530,23 +531,38 @@
         >
           <div class="panel security-banner">
             <div class="security-copy">
-              <span class="section-kicker dark">SECURITY BY DESIGN</span>
+              <span class="section-kicker dark"
+                >APPLICATION PURPOSE &amp; GOOGLE API COMPLIANCE</span
+              >
               <h2 id="security-heading">
-                Your files &amp; keys never touch our servers
+                Pure file organization &amp; encryption — zero generative AI
               </h2>
               <p>
-                MyCloudList is a static client-side application. OAuth access
-                tokens stay strictly in your browser tab's memory and vanish on
-                reload or when you close the workspace. Use of Google user data
-                adheres to the
+                <strong>Purpose:</strong> MyCloudList is a client-side file
+                management, storage cleanup, and AES-256-GCM encryption utility
+                for your own Google Drive accounts. It helps you search file
+                metadata, organize folders, identify MD5 duplicates, clear
+                Trash, and encrypt private files before upload.
+              </p>
+              <p>
+                <strong>No Generative AI &amp; Anti-NCII Compliance:</strong>
+                MyCloudList does <strong>not</strong> use Google APIs, Drive
+                files, or user photos to generate, alter, synthesize, or train
+                any generative AI or machine learning models, and strictly
+                prohibits and does not support AI-generated Non-Consensual
+                Intimate Imagery (NCII) or any image manipulation. OAuth access
+                tokens stay strictly in your browser tab's memory, and all use
+                of Google user data adheres to the
                 <a
                   href="https://developers.google.com/terms/api-services-user-data-policy"
                   target="_blank"
                   rel="noopener noreferrer"
                   >Google API Services User Data Policy</a
-                >, including Limited Use requirements. See our
-                <a href="/privacy.html">Privacy Policy</a> and
-                <a href="/terms.html">Terms of Service</a>.
+                >
+                (including Limited Use requirements) and Google APIs Terms of
+                Service. See our
+                <a href="/privacy">Privacy Policy</a> and
+                <a href="/terms">Terms of Service</a>.
               </p>
             </div>
             <ol class="steps-list">
@@ -797,8 +813,8 @@
         <span>Independent Google Drive companion</span>
       </div>
       <div class="footer-links">
-        <a href="/privacy.html">Privacy Policy</a>
-        <a href="/terms.html">Terms of Service</a>
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/terms">Terms of Service</a>
         <a
           href="https://myaccount.google.com/connections"
           target="_blank"

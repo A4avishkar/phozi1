@@ -22,7 +22,14 @@ const mimeTypes = {
 const server = createServer((req, res) => {
   const urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
   const rel = urlPath === "/" ? "index.html" : urlPath.replace(/^\/+/, "");
-  const filePath = path.resolve(publicDir, rel);
+  let filePath = path.resolve(publicDir, rel);
+  if (
+    filePath.startsWith(publicDir + path.sep) &&
+    !fs.existsSync(filePath) &&
+    fs.existsSync(filePath + ".html")
+  ) {
+    filePath += ".html";
+  }
   if (
     !filePath.startsWith(publicDir + path.sep) ||
     !fs.existsSync(filePath) ||
@@ -91,6 +98,12 @@ try {
       ?.textContent,
   }));
   assert(seo.title.includes("MyCloudList"));
+  assert(!seo.title.includes("AI "), "Title must not claim generative AI");
+  const bodyText = (await p.textContent("body")).replace(/\s+/g, " ");
+  assert(
+    bodyText.includes("Non-Consensual Intimate Imagery (NCII)"),
+    "Home page must explicitly state anti-NCII & no generative AI compliance",
+  );
   assert(seo.desc && seo.desc.length > 80);
   assert.equal(seo.canonical, "https://mycloudlist.com/");
   assert.equal(seo.ogImage, "https://mycloudlist.com/og-image.jpg");

@@ -844,6 +844,10 @@ code {
   font-size: 15px;
 }
 
+.security-copy p + p {
+  margin-top: 10px;
+}
+
 .security-copy a {
   color: var(--blue);
   font-weight: 600;
