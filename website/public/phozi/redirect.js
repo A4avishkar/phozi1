@@ -1,4 +1,5 @@
 const params = new URLSearchParams(window.location.search);
+history.replaceState(null, "", location.pathname);
 const q = new URLSearchParams();
 
 for (const key of ["code", "state", "error"]) {

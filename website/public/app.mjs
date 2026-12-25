@@ -393,10 +393,20 @@ async function api(a, path, options = {}, binary = false) {
       : root + path,
     {
       ...options,
+      cache: "no-store",
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
       headers: { ...options.headers, Authorization: "Bearer " + a.token },
     },
   );
   if (!res.ok) {
+    if (res.status === 429 || res.status === 403) {
+      const body = await res.json().catch(() => null);
+      const reason = body?.error?.errors?.[0]?.reason;
+      if (res.status === 429 || ["dailyLimitExceeded", "rateLimitExceeded", "userRateLimitExceeded", "quotaExceeded"].includes(reason)) {
+        throw Error("Google Drive request limit reached. Your accounts are still connected. Try again later.");
+      }
+    }
     if (res.status === 401) {
       a.exp = Date.now() - 1000;
       render();
@@ -416,10 +426,7 @@ async function load(a, reset = false) {
   if (a.loading) return;
   a.loading = true;
   try {
-    if (reset) {
-      a.files = [];
-      a.next = null;
-    }
+
     const params = new URLSearchParams({
       fields:
         "nextPageToken,files(id,name,size,mimeType,parents,trashed,md5Checksum,modifiedTime)",
@@ -427,7 +434,7 @@ async function load(a, reset = false) {
       orderBy: "modifiedTime desc",
       q: "'me' in owners",
     });
-    if (a.next) params.set("pageToken", a.next);
+    if (!reset && a.next) params.set("pageToken", a.next);
     const data = await api(a, "files?" + params);
     if (reset) a.files = [];
     a.files.push(...(data.files || []));
@@ -1174,7 +1181,11 @@ function render() {
   if(mode==="drive") $("profile").append(avatar(selected || accounts[0]),el("span","Accounts"));
   if (!mode) {
     $("switcher").close();
-    for (const id of ["profiles","accounts","account-bar","files"]) $(id)?.replaceChildren();
+    $("title").textContent = "My files";
+    $("usage").value = 0;
+    $("usage-fill").style.width = "0%";
+    setCopilotState("captain", "Ready", "Connect a Drive to get started.");
+    for (const id of ["profiles","accounts","account-bar","files","account-select","breadcrumbs","breakdown","total","usage-pct","workspace-sub","toast","busy-text"]) $(id)?.replaceChildren();
     return;
   }
 

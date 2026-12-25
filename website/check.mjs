@@ -76,8 +76,10 @@ const b = await launchBrowser();
 try {
   const p = await b.newPage({ viewport: { width: 1300, height: 820 } });
   const errors = [];
+  let limited = false;
   p.on("pageerror", (e) => errors.push("pageerror: " + e.message));
   p.on("console", (msg) => {
+    if (limited && msg.location().url.startsWith("https://www.googleapis.com/drive/v3/files") && msg.text().includes("429")) return;
     if (msg.type() === "error") errors.push("console: " + msg.text());
   });
 
@@ -154,11 +156,17 @@ try {
   assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
 
   let second = false;
+  p.on("request", req => {
+    if (req.headers().authorization && new URL(req.url()).origin !== "https://www.googleapis.com") errors.push("Unexpected token destination");
+  });
   // Simulated Google sign-in flow
   await p.route("https://www.googleapis.com/**", async (r) => {
     const req = r.request();
     const url = new URL(req.url());
     assert.equal(req.headers().authorization, "Bearer simulated");
+    if (limited && url.pathname.endsWith("/files")) {
+      return r.fulfill({status:429,json:{},headers:{"Access-Control-Allow-Origin":"*"}});
+    }
     const data = url.pathname.endsWith("/about")
       ? {
           user: second ? {emailAddress:"work@example.com",displayName:"Work Profile"} : {emailAddress:"sample@example.com",displayName:"Alex Jones", photoLink:"https://lh3.googleusercontent.com/test-avatar"},
@@ -197,6 +205,12 @@ try {
   await p.getByText("Example.txt").waitFor({ timeout: 5000 });
   assert.equal(await p.textContent("#total"), "1.0 GB used of 15.0 GB");
   await p.waitForFunction(()=>document.querySelector("#profile img")?.naturalWidth>0);
+  limited=true;
+  await p.click("#reload");
+  await p.waitForFunction(()=>document.querySelector("#toast").textContent.includes("request limit reached"),null,{timeout:5000});
+  await p.click("#accounts button:first-child");
+  assert(await p.getByText("Example.txt").isVisible());
+  limited=false;
   second=true;
   await p.click("#profile");
   await p.click("#another");
@@ -215,6 +229,8 @@ try {
   assert.equal(await p.locator("#accounts button").count(),2);
   await p.click("#leave");
   assert(await p.isHidden("#profile"));
+  assert.equal(await p.textContent("#total"),"");
+  assert.equal(await p.textContent("#files"),"");
   assert.equal(
     errors.length,
     0,

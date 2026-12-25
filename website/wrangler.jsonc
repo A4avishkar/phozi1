@@ -7,9 +7,9 @@
     "not_found_handling": "404-page",
   },
   "observability": {
-    "enabled": true,
+    "enabled": false,
     "traces": {
-      "enabled": true,
+      "enabled": false,
     },
   },
   "workers_dev": true,
