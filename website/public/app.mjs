@@ -624,9 +624,11 @@ async function connect(loginHint = "") {
           try {
             const info = await api(
               a,
-              "about?fields=user(emailAddress),storageQuota",
+              "about?fields=user(emailAddress,displayName,photoLink),storageQuota",
             );
             a.email = info.user.emailAddress;
+            a.name = info.user.displayName || a.email.split("@")[0];
+            a.photo = info.user.photoLink;
             setQuota(a, info.storageQuota);
             await load(a, true);
             if (epoch !== session) return;
@@ -634,6 +636,7 @@ async function connect(loginHint = "") {
             accounts.push(a);
             mode = "drive";
             choose(a);
+            window.scrollTo(0, 0);
             setCopilotState(
               "peace",
               "Connected!",
@@ -1328,14 +1331,61 @@ function renderFileRow(a, f) {
   return row;
 }
 
+function avatar(a) {
+  const initials = a ? (a.name || a.email).trim().split(/\s+/).slice(0,2).map(part=>part[0]).join("").toUpperCase() : "All";
+  const circle = el("span", initials, "portrait");
+  circle.setAttribute("aria-hidden","true");
+  if (/^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(a?.photo || "")) {
+    const img = new Image();
+    img.alt = "";
+    img.referrerPolicy = "no-referrer";
+    img.onerror = () => img.remove();
+    img.src = a.photo;
+    circle.append(img);
+  }
+  return circle;
+}
+
+function accountTile(a) {
+  const tile = btn("", () => {
+    $("switcher").close();
+    choose(a);
+  }, "drive-tile");
+  tile.setAttribute("aria-pressed", String(a === selected));
+  const label = el("span","","identity");
+  label.append(el("b",a ? a.name || a.email : "All accounts"));
+  if (a?.name) label.append(el("small",a.email));
+  label.append(el("small",a ? (a.token && isExpired(a) ? "Reconnect required" : a.storage) : accounts.length+" connected"));
+  tile.append(avatar(a),label);
+  return tile;
+}
+
+$("profile").onclick = () => {
+  $("profiles").replaceChildren(...[null,...accounts].map(accountTile));
+  $("switcher").showModal();
+};
+$("dismiss").onclick = () => $("switcher").close();
+$("another").onclick = () => {
+  $("switcher").close();
+  run(() => connect());
+};
+
 function render() {
   $("landing").hidden = !!mode;
   $("welcome").hidden = !!mode;
   $("workspace").hidden = !mode;
-  if (!mode) return;
+  document.querySelector("header nav").hidden = mode === "drive";
+  $("profile").hidden = mode !== "drive";
+  $("profile").replaceChildren();
+  if(mode==="drive") $("profile").append(avatar(selected || accounts[0]),el("span","Accounts"));
+  if (!mode) {
+    $("switcher").close();
+    for (const id of ["profiles","accounts","account-bar","files"]) $(id)?.replaceChildren();
+    return;
+  }
 
   $("title").textContent =
-    mode === "demo" ? "Demo · Changes stay in this tab" : "My files";
+    mode === "demo" ? "Demo · Changes stay in this tab" : selected ? "Welcome, " + selected.name.split(" ")[0] : "Your dashboard";
   $("workspace-sub").textContent =
     mode === "demo"
       ? "Interactive sandbox with local sample files"
@@ -1355,18 +1405,7 @@ function render() {
   $("usage-fill").style.width = pct + "%";
   $("usage-pct").textContent = capacity ? pct + "% full" : "";
 
-  $("accounts").replaceChildren(
-    ...[null, ...accounts].map((a) => {
-      const expired = a && a.token && isExpired(a);
-      return btn(
-        a
-          ? a.email + " · " + a.storage + (expired ? " (Expired)" : "")
-          : "All accounts",
-        () => choose(a),
-        a === selected ? "active" : "",
-      );
-    }),
-  );
+  $("accounts").replaceChildren(...[null,...accounts].map(accountTile));
 
   if (selected && mode === "drive") {
     $("account-bar").hidden = false;

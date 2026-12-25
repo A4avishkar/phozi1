@@ -1705,3 +1705,21 @@ footer button {
     width: 100%;
   }
 }
+
+#profile, #accounts .drive-tile, #profiles .drive-tile {
+ display:flex; align-items:center; gap:12px; text-align:left;
+}
+#profile {background:white;color:#163864;padding:6px 16px 6px 6px;border-radius:32px}
+.portrait {position:relative;display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%;overflow:hidden;color:#fff;background:linear-gradient(130deg,#2379dc,#6843bd);font-size:14px;font-weight:700}
+.portrait img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#accounts {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(235px,100%),1fr));margin-top:18px}
+#accounts .drive-tile,#profiles .drive-tile {width:100%;padding:14px;border:1px solid #d9e5f7;background:white;color:#143566;border-radius:18px;min-width:0}
+#accounts .drive-tile[aria-pressed=true],#profiles .drive-tile[aria-pressed=true] {background:#eaf3ff;border-color:#3076df;box-shadow:inset 0 0 0 1px #3076df}
+.identity {display:grid;min-width:0;gap:2px;overflow-wrap:anywhere;white-space:normal}
+.identity small {font-size:12px;font-weight:500;color:#486184}
+#switcher {width:min(440px,94vw);max-height:88dvh;overflow:auto}
+#profiles {display:grid;gap:10px;margin:16px 0}
+#another {width:100%}
+#switcher p {font-size:13px;margin:14px 0 0;color:#486184}
+.workspace-top h2 {overflow-wrap:anywhere}
+@media(max-width:500px){#profile span+span{display:none}#profile{padding:3px}.workspace-top>div{max-width:100%}}

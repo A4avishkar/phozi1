@@ -149,7 +149,14 @@
         <button type="button" id="privacy">Privacy</button>
         <button type="button" id="connect">Connect Google Drive</button>
       </nav>
+      <button id="profile" hidden aria-label="Manage Google accounts" aria-haspopup="dialog"></button>
     </header>
+    <dialog id="switcher" aria-labelledby="switch-title">
+      <div class="between"><h2 id="switch-title">Google accounts</h2><button id="dismiss" aria-label="Close account menu">Close</button></div>
+      <div id="profiles"></div>
+      <button id="another" class="blue">+ Add another account</button>
+      <p>Accounts stay connected in this tab until you reload or close the workspace.</p>
+    </dialog>
 
     <main>
       <div id="landing">
@@ -675,6 +682,30 @@
           </div>
         </div>
 
+        <div id="accounts" class="row" aria-label="Connected accounts"></div>
+        <div id="account-bar" class="between" hidden></div>
+
+        <div class="between" id="stats">
+          <div class="usage-wrap">
+            <div class="between usage-head">
+              <b id="total"></b>
+              <span id="usage-pct" class="muted-text"></span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="usage-fill" class="progress-fill"></div>
+            </div>
+            <progress
+              id="usage"
+              aria-label="Storage used"
+              class="sr-only"
+            ></progress>
+          </div>
+          <div class="row compact-row">
+            <button type="button" id="export">Export CSV</button>
+            <button type="button" id="reload">Refresh</button>
+          </div>
+        </div>
+
         <div class="copilot-bar" id="copilot-bar">
           <div class="copilot-avatar-wrap">
             <img
@@ -722,30 +753,6 @@
                 Show all
               </button>
             </div>
-          </div>
-        </div>
-
-        <div id="accounts" class="row" aria-label="Connected accounts"></div>
-        <div id="account-bar" class="between" hidden></div>
-
-        <div class="between" id="stats">
-          <div class="usage-wrap">
-            <div class="between usage-head">
-              <b id="total"></b>
-              <span id="usage-pct" class="muted-text"></span>
-            </div>
-            <div class="progress-track" aria-hidden="true">
-              <div id="usage-fill" class="progress-fill"></div>
-            </div>
-            <progress
-              id="usage"
-              aria-label="Storage used"
-              class="sr-only"
-            ></progress>
-          </div>
-          <div class="row compact-row">
-            <button type="button" id="export">Export CSV</button>
-            <button type="button" id="reload">Refresh</button>
           </div>
         </div>
 

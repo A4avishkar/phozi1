@@ -219,6 +219,7 @@ try {
   await p.screenshot({ path: "build/cloud-mobile.png", fullPage: true });
   assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
 
+  let second = false;
   // Simulated Google sign-in flow
   await p.route("https://www.googleapis.com/**", async (r) => {
     const req = r.request();
@@ -226,7 +227,7 @@ try {
     assert.equal(req.headers().authorization, "Bearer simulated");
     const data = url.pathname.endsWith("/about")
       ? {
-          user: { emailAddress: "sample@example.com" },
+          user: second ? {emailAddress:"work@example.com",displayName:"Work Profile"} : {emailAddress:"sample@example.com",displayName:"Alex Jones", photoLink:"https://lh3.googleusercontent.com/test-avatar"},
           storageQuota: { usage: "1000000000", limit: "15000000000" },
         }
       : {
@@ -257,9 +258,25 @@ try {
       },
     };
   });
+  await p.route("https://lh3.googleusercontent.com/test-avatar",r=>r.fulfill({path:path.join(publicDir,"favicon.png")}));
   await p.click("#login");
   await p.getByText("Example.txt").waitFor({ timeout: 5000 });
   assert.equal(await p.textContent("#total"), "1.0 GB used of 15.0 GB");
+  await p.waitForFunction(()=>document.querySelector("#profile img")?.naturalWidth>0);
+  second=true;
+  await p.click("#profile");
+  await p.click("#another");
+  await p.getByText("Welcome, Work").waitFor({timeout:5000});
+  assert.equal(await p.textContent("#profile .portrait"),"WP");
+  await p.screenshot({path:"build/dashboard-mobile.png",fullPage:true});
+  await p.click("#profile");
+  await p.click("#profiles button:first-child");
+  assert.equal(await p.textContent("#total"),"2.0 GB used of 30.0 GB");
+  await p.click("#profile");
+  await p.click("#profiles button:nth-child(2)");
+  assert.equal(await p.textContent("#title"),"Welcome, Alex");
+  await p.click("#leave");
+  assert(await p.isHidden("#profile"));
   assert.equal(
     errors.length,
     0,
